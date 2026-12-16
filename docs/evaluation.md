@@ -1,4 +1,6 @@
-# Evaluation protocol
+# METRIX — Evaluation protocol (3.19 Know When to Stop)
+
+> Protocol retained from the public starter; METRIX v1 applies it with specimen-held-out folds, the frozen decision rule and explicit outer-exposure disclosure (see [`v1-freeze.md`](v1-freeze.md) and [`METRIX-v1-results.md`](METRIX-v1-results.md)).
 
 1. Fix preprocessing, the error tolerance (starter: 5 percentage points), upgrade budget, random seeds and hyperparameters before inspecting outer-test outcomes.
 2. Hold out one specimen (all four ROIs and every acquisition) and train on the other two. Repeat for all three specimens. Never use held-out masks to tune thresholds, polarities, normalization, gates or acceptance thresholds.

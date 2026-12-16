@@ -1,6 +1,6 @@
-# Baseline results
+# Baseline results — METRIX starter controls
 
-These results use the public HCCI subset: 12 regions from three specimens, with common 1024 × 1024 crops. They give you a reference for improving segmentation, reliability estimates and acquisition policies.
+**dFRYX LAB · METRIX · Challenge 3.19 Know When to Stop.** These frozen controls use the public HCCI subset: 12 regions from three specimens, with common 1024 × 1024 crops. They are reference points for the METRIX v1 method in [`METRIX-v1-results.md`](METRIX-v1-results.md).
 
 ## Reproduce the comparison
 

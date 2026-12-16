@@ -1,4 +1,6 @@
-# Public data and reproducibility
+# METRIX — Data guide (Standard Starter subset)
+
+**dFRYX LAB · Microscopy Hackathon 3 · Challenge 3.19 — Know When to Stop.** This guide describes the standard 48-image starter subset used by METRIX; starter data mechanics are retained unchanged.
 
 Source: [HCCI SEM dataset v1, Zenodo 21931379](https://doi.org/10.5281/zenodo.21931379), published 14 August 2026. Authors: Björn-Ivo Bachmann, Marie Stiefel, Martin Müller and Frank Thomas Mücklich. Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve attribution and identify our selected subset and crop as changes when sharing derived data.
 

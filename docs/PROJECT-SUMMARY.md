@@ -2,6 +2,8 @@
 
 **dFRYX LAB · Microscopy Hackathon 3 · Challenge 3.19 — Know When to Stop**
 
+> Rendered 2-page PDF: [`PROJECT-SUMMARY.pdf`](PROJECT-SUMMARY.pdf). This Markdown file is the editable source.
+
 **One-line pitch:** METRIX is a reliability-aware SEM metrology loop that buys a cheap cross-detector check before expensive high-dwell imaging, accepts what it can defend, abstains when detectors disagree — and reports honestly where its reliability gate still fails.
 
 ## 1. Problem and objective
