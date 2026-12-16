@@ -12,13 +12,27 @@
 - **README:** https://github.com/dFRYXlab/METRIX/blob/main/README.md
 - **Notebook (Colab, read-only frozen results):** https://colab.research.google.com/github/dFRYXlab/METRIX/blob/main/notebooks/02_METRIX_v1_results.ipynb
 - **Notebook (Colab, starter walkthrough):** https://colab.research.google.com/github/dFRYXlab/METRIX/blob/main/notebooks/01_getting_started.ipynb
-- **Project documentation (≤2 pages):** https://github.com/dFRYXlab/METRIX/blob/main/docs/PROJECT-SUMMARY.pdf (source: `docs/PROJECT-SUMMARY.md`)
+- **Project documentation (≤2 pages):** https://github.com/dFRYXlab/METRIX/blob/main/docs/PROJECT-SUMMARY.pdf (raw PDF: https://github.com/dFRYXlab/METRIX/raw/main/docs/PROJECT-SUMMARY.pdf)
 - **Video (2–3 min max):** [public YouTube/Drive link — TO ADD after recording]
 - **Presentation:** https://github.com/dFRYXlab/METRIX/blob/main/docs/METRIX-Presentation.pdf (editable `.pptx` in the same folder)
 
-## Short summary (draft ~900 characters)
+## Short summary (final ~790 characters; safe option)
+
+METRIX is a reliability-aware SEM metrology loop for eutectic-carbide area fraction in high-chromium cast iron. It first buys a cheap cross-detector pair (low-dwell BSE + SE), calibrates SE with a training-only offset, and checks mask disagreement D = 1 − IoU. If D ≤ 0.70 it accepts; else it buys high-dwell BSE, accepts only if disagreement stays low, else abstains. On the frozen starter evaluation (3 specimen-held-out folds, 12 ROIs), the cheap pair reaches 11.30 pp MAE at 7.7% of always-high cost; the adaptive policy accepts 11/12 ROIs at 8.20 pp MAE and 15.7% cost, versus 11.27 pp for equal-cost random. The gate catches the single gross failure but misses systematic bias on Q980_9h_AC; wrong-stop is 0.61 of accepted ROIs. Deterministic, API-key-free, $0 Claude/API.
+
+## Extended summary (if the form has a larger limit)
 
 METRIX is a reliability-aware SEM metrology loop for eutectic-carbide area fraction in high-chromium cast iron. It always buys a cheap cross-detector pair (low-dwell BSE + low-dwell SE), calibrates SE with one additive offset fitted on training specimens only, and compares the two masks. If cross-detector disagreement D = 1 − IoU is at most 0.70, it stops and accepts; otherwise it acquires high-dwell BSE and accepts only if disagreement stays low, else abstains. On the frozen starter evaluation (3 specimen-held-out folds, 12 ROIs), the cheap pair reaches 11.30 pp MAE at 7.7% of always-high cost; the adaptive policy accepts 11/12 ROIs at 8.20 pp MAE and 20.55M cost proxy (15.7% of always-high), versus equal-cost random 11.27 pp with full coverage. The gate correctly abstains on the single gross failure but misses systematic bias on Q980_9h_AC; wrong-stop remains 0.61 of accepted ROIs. No LLM was used ($0).
+
+## Human-only fields to complete before pressing Submit
+
+- **Submitter name / team members:** [FILL — legal/display names as they should appear on the form]
+- **Affiliation:** [FILL]
+- **Role:** [FILL]
+- **Participation site / location:** [FILL]
+- **Public video pitch link (YouTube public or unlisted, 2–3 min max):** [FILL after recording]
+- **Integrity agreement:** I/we confirm this is one form for project 3.19 METRIX, all links are public, the outer-test exposure and Standard Starter data scope are disclosed, and no pre-hackathon METRIX work is claimed. [HUMAN CONFIRMATION REQUIRED]
+- **Do not:** submit a second 3.19 form, claim pristine held-out confirmation, claim Extended Track adoption, or claim real acquisition time/electron dose from the cost proxy.
 
 ## Disclosures (answer honestly in the form)
 
