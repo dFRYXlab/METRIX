@@ -10,7 +10,7 @@ METRIX measures the **eutectic-carbide area fraction** in high-chromium cast iro
 
 ## Headline result (frozen METRIX v1, Standard Starter data)
 
-Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces and sensitivity: [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md). Figures: `results/v1_outer/error_cost_coverage.png` and `results/v1_outer/decision_trace.png`.
+Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces and sensitivity: [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md). **2-page project documentation:** [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) ([Markdown source](docs/PROJECT-SUMMARY.md)). **Presentation:** [`docs/METRIX-Presentation.pdf`](docs/METRIX-Presentation.pdf) ([PowerPoint](docs/METRIX-Presentation.pptx)). Figures: `results/v1_outer/error_cost_coverage.png` and `results/v1_outer/decision_trace.png`.
 
 | Policy | Coverage | Accepted MAE (pp) | IoU | Wrong-stop / all | Wrong-stop / accepted | Total cost proxy |
 |---|---:|---:|---:|---:|---:|---:|
@@ -38,31 +38,32 @@ Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces a
 
 ## Reproduce
 
-Requirements: Python 3.10+, `numpy`, `scipy`, `Pillow`, `openpyxl`, `matplotlib`; `pytest` for tests.
+Requirements: Python 3.10+, `numpy`, `scipy`, `Pillow`, `openpyxl`, `matplotlib`; `pytest` for tests. The commands below use bash syntax for `PYTHONPATH`; in PowerShell set `$env:PYTHONPATH = "src"` once instead.
 
-```powershell
-cd G:\michack3-work
-$env:PYTHONPATH = "src"
+```bash
+git clone https://github.com/dFRYXlab/METRIX.git
+cd METRIX
+pip install -r requirements.txt    # installs package + dev extras (pytest, jupyterlab)
+export PYTHONPATH=src
 
 # 1) Download and check only the 48 starter images (HTTP Range, ~290 MiB)
-C:\Python314\python.exe scripts\download_data.py
+python scripts/download_data.py
 
 # 2) Frozen METRIX v1: training-only inner validation, then one frozen outer run
-C:\Python314\python.exe scripts\run_v1_inner.py --data data/processed --output results/v1_inner
-C:\Python314\python.exe scripts\run_outer.py --data data/processed --output results/v1_outer
+python scripts/run_v1_inner.py --data data/processed --output results/v1_inner
+python scripts/run_outer.py --data data/processed --output results/v1_outer
 
 # 3) Figures from frozen outputs (does not refit or re-read outer labels)
-C:\Python314\python.exe scripts\plot_v1_results.py
+python scripts/plot_v1_results.py
 
-# 4) Starter controls
-C:\Python314\python.exe scripts\run_baseline.py --data data/processed --output results/public --abstain --method otsu
+# 4) Starter controls (optional; frozen copies are included under results/public*)
+python scripts/run_baseline.py --data data/processed --output results/public --abstain --method otsu
 ```
 
-Tests (full suite: 33 passed = 11 METRIX tests covering cost, fold guards, evidence, and decision logic + 22 existing starter tests):
+Full test suite verified: **33 passed** (11 METRIX tests covering cost, fold guards, evidence, and decision logic + 22 existing starter tests):
 
-```powershell
-$env:PYTHONPATH = "src;.tools"
-C:\Python314\python.exe -m pytest tests -q
+```bash
+python -m pytest tests -q
 ```
 
 > Outputs in `results/` are frozen artifacts included for transparency; `results/` and raw/processed data are git-ignored by the starter `.gitignore`. Re-running `run_outer.py` overwrites the frozen outputs, so archive them first if you need an audit copy.
@@ -77,9 +78,10 @@ C:\Python314\python.exe -m pytest tests -q
 | `scripts/plot_v1_results.py` | Error–cost–coverage and decision-trace figures |
 | `docs/v1-freeze.md` | Pre-outer-run freeze record and disclosure |
 | `docs/METRIX-v1-results.md` | Full results tables, per-ROI decision traces, sensitivity, limitations |
-| `docs/PROJECT-SUMMARY.md` | 2-page project documentation |
+| `docs/PROJECT-SUMMARY.pdf` / `.md` | Rendered 2-page project documentation and Markdown source |
 | `docs/METRIX-Presentation.pptx` / `.pdf` | 11-slide presentation |
 | `docs/VIDEO-SCRIPT.md`, `docs/TALLY-SUBMISSION.md` | 2:40 video script; Tally form draft answers |
+| `scripts/build_presentation.py`, `scripts/build_project_summary.py` | Reproducible builders for the presentation and 2-page PDF |
 | `docs/FULL-DATASET-FEASIBILITY.md` | 8-part Extended Track feasibility assessment (not adopted) |
 | `docs/AGENT-EXECUTION-LOG.md` | Free-model/subagent record and Claude $0 ledger |
 | `docs/LOCAL-DATASET-AUDIT.md`, `docs/baseline-results.md`, `docs/evaluation.md` | Starter dataset audit, reproduced baseline controls, evaluation protocol |

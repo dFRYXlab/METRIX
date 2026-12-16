@@ -1,4 +1,6 @@
-# Three-day working plan
+# METRIX — Working plan (retained starter structure)
+
+> Retained from the public starter as background. The executed METRIX plan, frozen method and results are in [`README.md`](../README.md) and [`METRIX-v1-results.md`](METRIX-v1-results.md).
 
 **Day 1.** Run the notebook and inspect all four views of a region. Establish specimen-held-out controls. Choose one scientific hypothesis: segmentation robustness, reliable acceptance, detector complementarity or acquisition policy.
 

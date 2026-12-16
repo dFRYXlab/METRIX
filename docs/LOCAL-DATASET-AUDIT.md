@@ -1,7 +1,8 @@
-# Local dataset and baseline audit: 3.19 Know when to stop
+# METRIX — Local dataset and starter baseline audit (3.19 Know When to Stop)
 
+**โครงการ:** METRIX — Reliability-Aware Microstructure Analysis (dFRYX LAB)
 วันที่ตรวจในเครื่อง: 16 ธันวาคม 2026 (เวลาไทย)
-ขอบเขต: ตรวจไฟล์ใน `G:\michack3-work` เท่านั้น ไม่ดาวน์โหลดข้อมูลเพิ่ม ไม่ฝึกโมเดล และไม่ปรับพารามิเตอร์ใด ๆ เพื่อใช้กับ outer test
+ขอบเขต: ตรวจไฟล์ใน repo `METRIX` (`G:\michack3-work`) เท่านั้น ไม่ดาวน์โหลดข้อมูลเพิ่ม ไม่ฝึกโมเดล และไม่ปรับพารามิเตอร์ใด ๆ เพื่อใช้กับ outer test
 
 หลักฐานแบบเครื่องอ่านได้: [`audit-evidence.json`](audit-evidence.json)
 สคริปต์ตรวจซ้ำ: [`../scripts/audit_local.py`](../scripts/audit_local.py)
@@ -9,8 +10,8 @@
 ## วิธีรันซ้ำ
 
 ```powershell
-cd G:\michack3-work
-C:\Python314\python.exe scripts\audit_local.py
+cd <repo-root>
+python scripts/audit_local.py
 ```
 
 สคริปต์จะ exit เป็น 0 เมื่อ checksum ผ่านครบ, ไฟล์ประมวลผลครบ, และตัวเลข baseline ใน `results\public` กับ `results\public_otsu` ตรงกับ `docs\baseline-results.md`
