@@ -10,7 +10,7 @@ METRIX measures the **eutectic-carbide area fraction** in high-chromium cast iro
 
 ## Headline result (frozen METRIX v1, Standard Starter data)
 
-Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces and sensitivity: [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md). **2-page project documentation:** [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) ([Markdown source](docs/PROJECT-SUMMARY.md)). **Presentation:** [`docs/METRIX-Presentation.pdf`](docs/METRIX-Presentation.pdf) ([PowerPoint](docs/METRIX-Presentation.pptx)). Figures: `results/v1_outer/error_cost_coverage.png` and `results/v1_outer/decision_trace.png`.
+Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces and sensitivity: [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md). **2-page project documentation:** [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) ([Markdown source](docs/PROJECT-SUMMARY.md)). **Presentation:** [`docs/METRIX-Presentation.pdf`](docs/METRIX-Presentation.pdf) ([PowerPoint](docs/METRIX-Presentation.pptx)). Figures (all in `results/v1_outer/`): `error_cost_coverage.png`, `decision_trace.png`, `segmentation_overlays.png`, `risk_coverage.png`, `per_specimen_performance.png`, and `decision_trace_examples.png`.
 
 | Policy | Coverage | Accepted MAE (pp) | IoU | Wrong-stop / all | Wrong-stop / accepted | Total cost proxy |
 |---|---:|---:|---:|---:|---:|---:|
@@ -53,8 +53,12 @@ python scripts/download_data.py
 python scripts/run_v1_inner.py --data data/processed --output results/v1_inner
 python scripts/run_outer.py --data data/processed --output results/v1_outer
 
-# 3) Figures from frozen outputs (does not refit or re-read outer labels)
+# 3) Figures
+# plot_v1_results.py uses frozen tables only; plot_v1_scientific.py re-derives the frozen
+# training-only fold models to draw real-crop masks and asserts every prediction/decision
+# against rows.csv (no refit of methodology, no new choices, frozen outputs not modified).
 python scripts/plot_v1_results.py
+python scripts/plot_v1_scientific.py
 
 # 4) Starter controls (optional; frozen copies are included under results/public*)
 python scripts/run_baseline.py --data data/processed --output results/public --abstain --method otsu
@@ -66,6 +70,8 @@ Full test suite verified: **33 passed** (11 METRIX tests covering cost, fold gua
 python -m pytest tests -q
 ```
 
+**Clean-clone verification (17 Dec 2026):** a fresh clone of this public repository at commit `c13031b` passed all 33 tests and reproduced the frozen `results/v1_outer` and `results/v1_inner` `summary.json` and all CSV files exactly from the local processed starter data (data are not tracked). Notebook 01 was executed cell-by-cell on both the synthetic demo and the real public starter subset (real segmentation, policy evaluation and plots, not just display); notebook 02 recomputed all seven policy summaries and the 20-seed equal-cost random distribution from `rows.csv`/`random_rows.csv` and matched `summary.json` to relative tolerance 1e-9. Its optional live replay (`METRIX_RUN_REPLAY=1`) refits and reruns inner + outer into a temporary directory without touching frozen outputs.
+
 > Outputs in `results/` are frozen artifacts included for transparency; `results/` and raw/processed data are git-ignored by the starter `.gitignore`. Re-running `run_outer.py` overwrites the frozen outputs, so archive them first if you need an audit copy.
 
 ## Repository map
@@ -75,7 +81,8 @@ python -m pytest tests -q
 | `src/reliable_sem/v1_final.py` | Frozen METRIX v1 estimator, calibration, evidence, policies (`FinalConfig`, `fit_final_v1`, `decide_final`) |
 | `scripts/run_outer.py` | Frozen outer evaluation: fixed/pair/adaptive policies, threshold sensitivity, random equal-cost comparator, budget sweep |
 | `scripts/run_v1_inner.py` | Training-only inner validation used for design selection |
-| `scripts/plot_v1_results.py` | Error–cost–coverage and decision-trace figures |
+| `scripts/plot_v1_results.py` | Error–cost–coverage and decision-trace figures from frozen tables |
+| `scripts/plot_v1_scientific.py` | Real-crop segmentation overlays, risk–coverage curve, per-specimen performance, success/failure decision traces |
 | `docs/v1-freeze.md` | Pre-outer-run freeze record and disclosure |
 | `docs/METRIX-v1-results.md` | Full results tables, per-ROI decision traces, sensitivity, limitations |
 | `docs/PROJECT-SUMMARY.pdf` / `.md` | Rendered 2-page project documentation and Markdown source |
@@ -86,7 +93,7 @@ python -m pytest tests -q
 | `docs/AGENT-EXECUTION-LOG.md` | Free-model/subagent record and Claude $0 ledger |
 | `docs/LOCAL-DATASET-AUDIT.md`, `docs/baseline-results.md`, `docs/evaluation.md` | Starter dataset audit, reproduced baseline controls, evaluation protocol |
 | `notebooks/01_getting_started.ipynb` | Starter walkthrough (unchanged mechanics; METRIX branding note added) |
-| `notebooks/02_METRIX_v1_results.ipynb` | Read-only summary notebook of the frozen METRIX v1 results and figures |
+| `notebooks/02_METRIX_v1_results.ipynb` | Frozen results summary + independent metric recomputation from rows + optional live replay |
 | `data/selection.csv` | The 48 starter image IDs (3 specimens × 4 ROIs × 4 views) |
 
 ## Data, provenance and rights

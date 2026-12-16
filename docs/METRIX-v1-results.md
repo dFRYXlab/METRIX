@@ -83,7 +83,18 @@ Observations from traces:
 | 0.75-0.90 | 0.92 | 8.20 | 0.521 | 0.58 | 0.61 | 1 | 20,552,090 |
 | 0.95 | 1.00 | 11.30 | 0.480 | 0.67 | 0.67 | 0 | 10,066,330 |
 
-At very strict T=0.50 all 12 ROIs escalate and only 3 are accepted, giving very low accepted MAE 2.07 at near always-high cost (135.9M) — this is not a useful operating point. T=0.70-0.90 are identical because only one ROI has Dlow > 0.70. The primary T=0.70 sits on a wide stable plateau (0.70-0.90), reducing cherry-picking concern, but note T=0.65 offers higher coverage? No: T=0.65 coverage 0.75 vs 0.92 at 0.70, so 0.70 has more coverage and lower MAE; T<0.65 spends far more for limited error gain.
+At very strict T=0.50 all 12 ROIs escalate and only 3 are accepted, giving very low accepted MAE 2.07 at near always-high cost (135.9M) — this is not a useful operating point. T=0.70-0.90 are identical because only one ROI has Dlow > 0.70. The primary T=0.70 sits on a wide stable plateau (0.70-0.90), reducing cherry-picking concern. T=0.65 has lower coverage (0.75 vs 0.92), higher accepted MAE (8.81 vs 8.20) and triple the cost (62.5M vs 20.55M), so it is dominated by the frozen T=0.70 on these data; thresholds below 0.65 cost far more for limited error gain.
+
+### Scientific figures (all under `results/v1_outer/`)
+
+| Figure | What it shows |
+|---|---|
+| `error_cost_coverage.png` | Error–cost–coverage trade-off: fixed controls, pair/calibrated/high pair, adaptive threshold sweep, equal-cost random and starter controls |
+| `decision_trace.png` | Per-ROI adaptive errors and the weak relation between `D_low` and error |
+| `segmentation_overlays.png` | Real SEM crops for four cases (accurate stop, two wrong stops, correct abstention), detector masks and disagreement map, reference annotations (evaluation only) |
+| `risk_coverage.png` | Post-hoc threshold sensitivity as a risk–coverage operating curve with policy reference points |
+| `per_specimen_performance.png` | Accepted MAE and coverage by held-out specimen for key policies |
+| `decision_trace_examples.png` | Step-by-step success, wrong-stop failure, and escalation/abstention traces with actual fractions and costs |
 
 ## 5. Budget sweep: random escalation vs adaptive
 
@@ -135,12 +146,19 @@ python scripts/run_outer.py --data data/processed --output results/v1_outer
 
 `run_v1_inner.py` guards against reading outer-test labels; `run_outer.py` guards every fitting/evidence call to training ROIs only. Both use only numpy/scipy/Pillow already in the starter environment, plus pytest for tests. Full suite verified: **33 passed** (11 METRIX tests in `tests/test_v1.py` + 22 starter tests).
 
+**Clean-clone verification (17 Dec 2026):** a fresh clone of the public repository `https://github.com/dFRYXlab/METRIX` (commit `c13031b`, frozen pipeline code identical to current) passed all 33 tests and reproduced both frozen evaluations exactly: `summary.json`, `policies_summary.csv`, `rows.csv`, `threshold_sensitivity_rows.csv`, `budget_sweep.csv`, `random_rows.csv` for outer, and `summary.json`, `rows.csv`, `view_metrics.csv` for inner were equal to the frozen outputs. Notebooks 01 and 02 were executed cell-by-cell in the local verification harness (not a Colab cloud run): notebook 01 ran real segmentation and policy evaluation on both synthetic demo and public starter data; notebook 02 recomputed all policy metrics and the 20-seed random distribution from the per-ROI rows and matched `summary.json`. `scripts/plot_v1_scientific.py` re-derived the four training-only fold models, asserted every selected prediction/decision against `rows.csv`, and produced the four additional figures. See `docs/VERIFICATION-REPORT.md` and `docs/EXPECTED-OUTPUT-CHECKLIST.md`.
+
 ## 9. Deliverables and companion files
 
-- `docs/PROJECT-SUMMARY.md` — 2-page project documentation
+- `docs/PROJECT-SUMMARY.pdf` and `docs/PROJECT-SUMMARY.md` — rendered 2-page project documentation and editable source
 - `docs/METRIX-Presentation.pptx` and `docs/METRIX-Presentation.pdf` — 11-slide presentation
-- `docs/VIDEO-SCRIPT.md` — 2:40 video script with disclosure footer
-- `docs/TALLY-SUBMISSION.md` — Tally form draft answers (links to fill after publishing)
+- `docs/VIDEO-SCRIPT.md` — 2:40 video script with disclosure footer and recording notes
+- `docs/TALLY-SUBMISSION.md` — Tally form draft answers (repo/doc/presentation links live; video and human-only fields pending)
 - `docs/FULL-DATASET-FEASIBILITY.md` — Extended Track assessment (not adopted; alignment UNCONFIRMED)
 - `docs/AGENT-EXECUTION-LOG.md` — free-model/subagent record and Claude $0 ledger
-- `notebooks/02_METRIX_v1_results.ipynb` — read-only summary notebook of frozen outputs
+- `docs/EXPECTED-OUTPUT-CHECKLIST.md` — item-by-item 3.19 Expected Output evidence map
+- `docs/VERIFICATION-REPORT.md` — clean-clone, determinism, summary audit and notebook verification evidence
+- `docs/CLAUDE-USAGE-PROPOSAL.md` — pending proposal only; no Claude call authorized or made
+- `docs/AWARD-ALIGNMENT.md` — evidence-based alignment to official award categories
+- `scripts/plot_v1_results.py` and `scripts/plot_v1_scientific.py` — table-only and real-image scientific figures
+- `notebooks/02_METRIX_v1_results.ipynb` — frozen results summary, independent metric recomputation, and optional live replay into a temporary directory
