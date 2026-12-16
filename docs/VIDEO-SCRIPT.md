@@ -1,0 +1,21 @@
+# METRIX — 2:40 Video Script (dFRYX LAB · Challenge 3.19)
+
+**Target duration:** 2 min 35 s – 2 min 50 s (max 3 min). **Narration language:** English. **Tone:** calm, evidence-first, honest about the weak gate.  
+**Assets to show:** `results/v1_outer/error_cost_coverage.png`, `results/v1_outer/decision_trace.png`, `results/diagnostics/montage_views_labels.png` (optional context), `notebooks/02_METRIX_v1_results.ipynb`.
+
+| Time | Visual | Narration |
+|---|---|---|
+| 0:00–0:12 | Title card: **METRIX — Reliability-Aware Microstructure Analysis**, dFRYX LAB, Challenge 3.19 Know When to Stop. | "When does a microscope have enough evidence to report a reliable measurement? This is METRIX: a reliability-aware SEM metrology loop from dFRYX LAB." |
+| 0:12–0:32 | Show one matched ROI: `bse_low`, `bse_high`, `se_low`, `se_high`, next to the magenta carbide mask. | "We measure eutectic-carbide area fraction in high-chromium cast iron. The catch: carbide fraction changes with detector and dwell time, and a plausible segmentation can be systematically wrong on an unseen specimen." |
+| 0:32–0:55 | Simple animated flow: Otsu each view → calibrate SE with one additive offset → Stage 1 pair mean → D = 1 − IoU → if D ≤ 0.70 accept; else buy high BSE → accept or abstain. | "METRIX always buys a cheap cross-detector pair: low-dwell BSE and low-dwell SE. Each view is Otsu-segmented. SE gets one additive offset fitted on training specimens only. If the two masks agree — disagreement D below 0.70 — we stop and accept. Otherwise we buy high-dwell BSE and check again, or abstain." |
+| 0:55–1:15 | Table/plot of main result: training mean 14.26, fixed low 15.67, fixed high 14.41, pair 11.30, adaptive 8.20 at 15.7% cost. | "All choices were frozen on training-only inner validation before one outer run across three specimen-held-out folds. The cheap pair reaches 11.3 percentage-point error, versus 15.7 for always-low and 14.4 for always-high, at just 7.7 percent of always-high cost. The adaptive policy reaches 8.2 points accepted error at 15.7 percent cost." |
+| 1:15–1:38 | Zoom `decision_trace.png` left bars and right scatter. Highlight `AsCast_Detail_Nital` blue abstain bar. | "The decision trace shows where the gate earns its keep. On `AsCast_Detail_Nital`, low BSE and SE disagree strongly — D of 0.925. METRIX buys the high-dwell view, the detectors still disagree, so it abstains instead of accepting a 40-point error. At equal cost, random escalation achieves 11.3 points and accepts everything." |
+| 1:38–2:05 | Dim the success bars; highlight red wrong-stop bars on Q980 9h and `Q980_9h_AC` accepted MAE 13.1. | "But here is the honest result. The gate is weak. It misses all four ROIs of specimen Q980 9h AC, where every accepted measurement is more than five points off. Wrong-stop stays at 61 percent of accepted ROIs. Cross-detector disagreement does not see systematic specimen bias. With only twelve ROIs, this is a mixed result, not a solved reliability model." |
+| 2:05–2:25 | Show sensitivity strip 0.50–0.95 and budget sweep curves lightly. | "We report the full sensitivity from 0.50 to 0.95 and a random budget sweep. Low thresholds spend almost always-high cost; the frozen 0.70 sits on a stable plateau. Results are on the standard starter data only. The extended dataset is not used, and its alignment is unconfirmed." |
+| 2:25–2:42 | Closing card: repo `github.com/dFRYXlab/METRIX`, dFRYX LAB, $0 Claude/API, deterministic. | "METRIX is deterministic, reproducible without an API key, and used zero paid model budget. The contribution is a rigorous separation: a cheap detector pair is a great metrology buy, while mask disagreement alone is not enough to certify a measurement. That is the honest answer to when to stop." |
+
+**Production notes**
+- Record screen at 1080p; keep key tables readable. Blur any local file paths if shown.
+- Put the disclosure "outer test previously exposed; retrospective validation" as a small persistent footer from 0:55 onward.
+- No claims of real acquisition time, electron dose, or clinical/industrial validation. Cost is the dwell-based proxy on the 1024×1024 crop.
+- If time runs long, cut the 2:05–2:25 sensitivity sentence to: "All thresholds 0.50 to 0.95 and a random budget sweep are reported."

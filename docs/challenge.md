@@ -1,4 +1,6 @@
-# Challenge: Know when to stop
+# Challenge 3.19: Know When to Stop — METRIX notebook reference
+
+> This file preserves the original challenge brief for reference. The METRIX implementation and frozen results are described in [`../README.md`](../README.md) and [`METRIX-v1-results.md`](METRIX-v1-results.md).
 
 **Scientific question.** Can a microscopy workflow measure eutectic-carbide area fraction reliably, identify when a cheap view is inadequate, and improve its decision using an additional recorded observation?
 
