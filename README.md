@@ -1,81 +1,96 @@
-# Know when to stop
+# METRIX — Reliability-Aware Microstructure Analysis
 
-**Can an SEM workflow tell when a microstructure measurement is reliable—and when another image would help?**
+**dFRYX LAB · Microscopy Hackathon 3 · Challenge 3.19 — Know When to Stop**
 
-A challenge for [Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/). Measure the **eutectic-carbide area fraction** in high-chromium cast iron, then decide whether to accept the measurement, request another recorded view, or abstain.
+Can an SEM workflow tell when a microstructure measurement is reliable — and when another image would actually help?
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DL4EM/michack3-reliable-sem/blob/main/notebooks/01_getting_started.ipynb) **or [run locally](#run-locally)**
+METRIX measures the **eutectic-carbide area fraction** in high-chromium cast iron from registered SEM views, then decides whether to **accept** the measurement from a cheap detector pair or **escalate** to a high-dwell view and possibly **abstain**. The contribution is a reliability-aware metrology loop with an explainable per-region decision trace, evaluated under specimen-held-out folds against fixed acquisitions and equal-cost random escalation.
 
-## The scientific problem
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dFRYXlab/METRIX/blob/main/notebooks/01_getting_started.ipynb)
 
-High-chromium cast iron contains hard carbides within a metallic matrix. Carbide amount and morphology, together with the matrix, influence its response to abrasive wear; measuring these features is part of understanding the material. See, for example, [this study of carbide fraction and wear](https://doi.org/10.1016/j.wear.2022.204312). Here the measurement is deliberately specific: **what fraction of the imaged area is occupied by eutectic carbides?** A segmentation turns that question into a number by counting carbide pixels. The challenge concerns this two-dimensional measurement, rather than predicting wear resistance or inferring a bulk volume fraction from a single crop.
+## Headline result (frozen METRIX v1, Standard Starter data)
 
-That apparently simple measurement depends on how the image was acquired. Secondary-electron (**SE**) and backscattered-electron (**BSE**) images provide different contrast, while dwell time changes how long the beam samples each pixel. A low-dwell image may already contain enough information to estimate area fraction, or it may make a phase boundary difficult to distinguish. A high-dwell image can help, but clearer appearance does not guarantee a more accurate segmentation. Changes in specimen state and etching also affect the image. A threshold or learned model that works on one specimen can therefore give a plausible-looking, systematically wrong result on another.
+Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces and sensitivity: [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md). Figures: `results/v1_outer/error_cost_coverage.png` and `results/v1_outer/decision_trace.png`.
 
-The first question is whether a method can recognise such errors from the image it has actually seen. Its confidence should reflect uncertainty in the **carbide fraction**, which is not necessarily the same as uncertainty in every boundary pixel. Small boundary errors can cancel in the fraction, while a consistent bias over a large region can seriously distort it. This makes transfer across specimens central: a confidence score learned on familiar images is useful only if it still identifies unreliable measurements on a held-out specimen. The starter evaluates this by keeping every view and crop of a specimen together.
+| Policy | Coverage | Accepted MAE (pp) | IoU | Wrong-stop / all | Wrong-stop / accepted | Total cost proxy |
+|---|---:|---:|---:|---:|---:|---:|
+| Training mean (control) | 1.00 | 14.26 | — | 1.00 | 1.00 | 5,033,165 |
+| Always low BSE | 1.00 | 15.67 | 0.480 | 0.75 | 0.75 | 5,033,165 |
+| Always high BSE | 1.00 | 14.41 | 0.566 | 0.67 | 0.67 | 130,862,285 |
+| METRIX pair (`bse_low + se_low`, fused) | 1.00 | 11.30 | 0.480 | 0.67 | 0.67 | 10,066,330 |
+| Equal-cost random escalation (20 seeds) | 1.00 | 11.27 ± 0.06 | 0.487 | 0.67 | 0.67 | 20,552,090 |
+| **METRIX adaptive (frozen primary, T = 0.70)** | **0.92** | **8.20** | **0.521** | **0.58** | **0.61** | **20,552,090** |
 
-The [public HCCI dataset](https://doi.org/10.5281/zenodo.21931379) makes a second question accessible: **when would another observation help?** It contains registered images of the same regions under different conditions, so the underlying region stays fixed as the observation changes. A method starts with low-dwell BSE and may request high-dwell BSE, low-dwell SE, or high-dwell SE. It can then revise its estimate, accept the measurement, or abstain. This recorded-observation replay lets teams investigate acquisition decisions without access to a microscope. Each requested view carries a dwell-based cost; the experiment compares information gained against that cost.
+- **Positive finding:** adding the cheap complementary `se_low` view plus a single training-fitted additive SE offset is far more cost-effective than escalating to high-dwell BSE. Total cost is 7.7% of always-high.
+- **Adaptive gate:** on the frozen outer run it escalates exactly one region (`AsCast_Detail_Nital`, mask disagreement `D = 0.925`) and correctly abstains after high-dwell confirmation (`D_high = 0.924`), avoiding a ~40 pp accepted error at 15.7% of always-high cost.
+- **Negative / weak-gate finding:** the gate misses systematic specimen-level bias. On `Q980_9h_AC` all four accepted regions exceed the 5 pp tolerance. Wrong-stop remains 0.61 of accepted regions. This is **not** a solved reliability model; it is an honest mixed result with a transparent negative result included.
+- **No LLM in the results:** METRIX v1 is deterministic, API-key-free, and spent **$0** on Claude or any paid API. See [`docs/AGENT-EXECUTION-LOG.md`](docs/AGENT-EXECUTION-LOG.md).
 
-Teams can explore whether detector agreement exposes unreliable measurements, whether an uncertainty estimate predicts which regions benefit from high dwell, or whether complementary SE contrast resolves errors that more BSE signal does not. Better segmentation may also make the first image sufficient more often. These are open questions in this subset: the [starter quality gate](docs/baseline-results.md) does not outperform random upgrades, although some individual regions improve with high dwell. A useful result should explain which measurements became more reliable, where additional observations helped, and where the method still needed to abstain.
+> **Outer-test exposure disclosure.** An earlier evaluator-only diagnostic (`scripts/diagnose_views.py`) printed outer-test view predictions and labels for all 12 ROIs. The outer test is therefore **not pristine**. T = 0.70 and all modeling choices were fixed on training-only inner validation before the frozen outer run, but the team had seen outer summaries. Treat these numbers as retrospective validation, not pristine held-out confirmation.
 
-## What to build
+## Method in one minute
 
-Build a method that returns a carbide-area fraction, a confidence or reliability estimate, and a decision to **accept, request another view, or abstain**. A segmentation is a useful explanation of the measurement; a direct fraction predictor is also possible. You can focus on better measurement and confidence first, then use the replay interface to add acquisition decisions.
+1. **Image-only normalization + Otsu segmentation** per view; bright/dark polarity is fitted on training masks only (all views select dark carbide).
+2. **Calibration:** `bse_low` and `bse_high` fractions are used raw; `se_low` gets a single additive offset fitted on cross-fitted training-specimen records only (outer-fold offsets: −26.0 / −23.0 / −17.8 pp).
+3. **Stage 1 — cheap pair:** always acquire `bse_low` + `se_low`, fuse their fractions by the mean, and compute cross-detector mask disagreement `D = 1 − IoU(mask_bse, mask_se)`.
+4. **Decision:** if `D ≤ T` (T = 0.70), stop and accept. Otherwise acquire `bse_high`, fuse `bse_high` with calibrated `se_low`, accept only if `D_high ≤ T`; otherwise **abstain**. The decision uses no labels; the evaluator reads labels only after the decision.
+5. **Controls:** training mean, fixed low/high BSE, starter fitted/quality-gate/abstention baselines, random upgrades at equal cost (seeds 0–19), budget sweep, full threshold sensitivity 0.50–0.95.
 
-The starter provides fitted-threshold and Otsu segmentation, observation replay, and five controls: training mean, always low, always high, equal-budget random upgrades and a learned quality gate. Compare your method across the three specimen-held-out folds. Report fraction error in percentage points against acquisition cost and **accepted coverage**—the fraction of regions for which your method accepts a measurement. Include examples of helpful extra views and confident errors, so the tradeoff is understandable beyond a single score.
+## Reproduce
 
-The reference masks are approximate annotations, and only three specimens are available. The cost uses dwell time and crop size; it is a comparison within replay, not a measurement of instrument time or electron dose. Keep these limits visible when interpreting results. The [evaluation protocol](docs/evaluation.md) defines the splits, costs and scoring, and the [data guide](data/README.md) describes the annotations.
+Requirements: Python 3.10+, `numpy`, `scipy`, `Pillow`, `openpyxl`, `matplotlib`; `pytest` for tests.
 
-Your deliverable is a runnable method, an error–cost–coverage plot and a short explanation of the findings. The starter writes `roi_results.csv`, `summary.json` and notebook plots. See the [challenge](docs/challenge.md) and [three-day plan](docs/plan.md) for further guidance.
+```powershell
+cd G:\michack3-work
+$env:PYTHONPATH = "src"
 
-## Start here
+# 1) Download and check only the 48 starter images (HTTP Range, ~290 MiB)
+C:\Python314\python.exe scripts\download_data.py
 
-Both routes use the same notebook. The baseline runs on CPU; no laptop GPU is needed.
+# 2) Frozen METRIX v1: training-only inner validation, then one frozen outer run
+C:\Python314\python.exe scripts\run_v1_inner.py --data data/processed --output results/v1_inner
+C:\Python314\python.exe scripts\run_outer.py --data data/processed --output results/v1_outer
 
-### Google Colab
+# 3) Figures from frozen outputs (does not refit or re-read outer labels)
+C:\Python314\python.exe scripts\plot_v1_results.py
 
-Click **Open in Colab** above, choose **File → Save a copy in Drive**, then **Runtime → Run all**. Setup and dependencies are automatic. The first run uses a small synthetic dataset and produces measurements, plots and a results ZIP.
-
-For the experimental data, set `USE_PUBLIC_DATA = True` and rerun from that cell. The notebook downloads the **48-image subset (~290 MiB)** and prepares it automatically. Allow at least 1 GB of runtime disk space.
-
-For a neural-network extension, select **Runtime → Change runtime type → GPU** and rerun setup. GPU availability varies; the supplied NumPy/SciPy baseline stays on CPU. Save the notebook and export results before the session ends. See [the Colab guide](docs/colab.md).
-
-### Run locally
-
-Use Python 3.10 or newer:
-
-```bash
-git clone https://github.com/DL4EM/michack3-reliable-sem.git
-cd michack3-reliable-sem
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-jupyter lab notebooks/01_getting_started.ipynb
+# 4) Starter controls
+C:\Python314\python.exe scripts\run_baseline.py --data data/processed --output results/public --abstain --method otsu
 ```
 
-On Windows PowerShell, use `py -m venv .venv` and `.venv\Scripts\Activate.ps1` for the environment steps. Run the notebook cells in order.
+Tests (full suite: 33 passed = 11 METRIX tests covering cost, fold guards, evidence, and decision logic + 22 existing starter tests):
 
-For the command-line demo, run from the activated environment in the repository root:
-
-```bash
-python scripts/make_demo.py
-python scripts/run_baseline.py --data data/demo --output results/demo --abstain
+```powershell
+$env:PYTHONPATH = "src;.tools"
+C:\Python314\python.exe -m pytest tests -q
 ```
 
-## Public data
+> Outputs in `results/` are frozen artifacts included for transparency; `results/` and raw/processed data are git-ignored by the starter `.gitignore`. Re-running `run_outer.py` overwrites the frozen outputs, so archive them first if you need an audit copy.
 
-The [HCCI dataset](https://doi.org/10.5281/zenodo.21931379) provides matched SEM views of the same regions. This starter selects **12 regions × SE/BSE × low/high dwell**, from three specimens imaged with a Helios NanoLab at 10 kV. The downloader checks alignment and shared reference masks, then applies the same central 1024 × 1024 crop to every view and label.
+## Repository map
 
-To download and run from the terminal:
+| Path | Contents |
+|---|---|
+| `src/reliable_sem/v1_final.py` | Frozen METRIX v1 estimator, calibration, evidence, policies (`FinalConfig`, `fit_final_v1`, `decide_final`) |
+| `scripts/run_outer.py` | Frozen outer evaluation: fixed/pair/adaptive policies, threshold sensitivity, random equal-cost comparator, budget sweep |
+| `scripts/run_v1_inner.py` | Training-only inner validation used for design selection |
+| `scripts/plot_v1_results.py` | Error–cost–coverage and decision-trace figures |
+| `docs/v1-freeze.md` | Pre-outer-run freeze record and disclosure |
+| `docs/METRIX-v1-results.md` | Full results tables, per-ROI decision traces, sensitivity, limitations |
+| `docs/PROJECT-SUMMARY.md` | 2-page project documentation |
+| `docs/METRIX-Presentation.pptx` / `.pdf` | 11-slide presentation |
+| `docs/VIDEO-SCRIPT.md`, `docs/TALLY-SUBMISSION.md` | 2:40 video script; Tally form draft answers |
+| `docs/FULL-DATASET-FEASIBILITY.md` | 8-part Extended Track feasibility assessment (not adopted) |
+| `docs/AGENT-EXECUTION-LOG.md` | Free-model/subagent record and Claude $0 ledger |
+| `docs/LOCAL-DATASET-AUDIT.md`, `docs/baseline-results.md`, `docs/evaluation.md` | Starter dataset audit, reproduced baseline controls, evaluation protocol |
+| `notebooks/01_getting_started.ipynb` | Starter walkthrough (unchanged mechanics; METRIX branding note added) |
+| `notebooks/02_METRIX_v1_results.ipynb` | Read-only summary notebook of the frozen METRIX v1 results and figures |
+| `data/selection.csv` | The 48 starter image IDs (3 specimens × 4 ROIs × 4 views) |
 
-```bash
-python scripts/download_data.py
-python scripts/run_baseline.py --data data/processed --output results/public --abstain
-python scripts/run_baseline.py --data data/processed --output results/public_otsu --method otsu
-```
+## Data, provenance and rights
 
-The downloader retrieves selected members of the 4.3 GB source archive using HTTP Range. It stops if the server refuses partial retrieval. For an existing archive, use `python scripts/download_data.py --archive '/path/to/HCCI Dataset .zip'`. See [the data guide](data/README.md) for integrity checks, preprocessing and full-frame options.
-
-## Data and code rights
-
-Starter code: [MIT](LICENSE). Dataset: **CC BY 4.0**, © its original creators. Cite Bachmann, Stiefel, Müller and Mücklich, *A Systematically Designed Open-Access SEM Dataset and Robustness Benchmark for Machine Learning-Based Microstructure Segmentation: A High-Chromium Cast Iron Case Study*, Zenodo v1, DOI [10.5281/zenodo.21931379](https://doi.org/10.5281/zenodo.21931379). Dataset rights are separate from the code license.
+- Starter code and challenge materials: MIT license (see `LICENSE`); original starter repository `DL4EM/michack3-reliable-sem`. METRIX builds on that starter in this repository under dFRYX LAB; no pre-hackathon METRIX work is claimed.
+- Dataset: **CC BY 4.0**, Bachmann, Stiefel, Müller and Mücklich, *A Systematically Designed Open-Access SEM Dataset and Robustness Benchmark for Machine Learning-Based Microstructure Segmentation: A High-Chromium Cast Iron Case Study*, Zenodo v1, DOI [10.5281/zenodo.21931379](https://doi.org/10.5281/zenodo.21931379). Subsetting/cropping/derived annotations are changes; dataset rights are separate from the code license.
+- **Standard Starter Evaluation only:** METRIX v1 uses exactly the 48 starter images and 12 starter anchors. The 774-image Full Dataset was inspected read-only for feasibility only; nothing from it was extracted, trained on, or tuned on. Full Dataset assessment and recommendation: [`docs/FULL-DATASET-FEASIBILITY.md`](docs/FULL-DATASET-FEASIBILITY.md).
+- **Cost proxy:** `dwell_seconds × 1e6 × pixel_count` summed over distinct requested views on the 1024×1024 crop. This is a dwell-based replay cost, **not** instrument time or electron dose.
+- **Limitations:** 3 specimens, 12 ROIs, roughly approximate annotations, one target class (magenta `EutecticCarbides_all`), single frozen run; results are a controlled proof of concept on recorded views, not a clinical/industrial metrology system.

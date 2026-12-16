@@ -1,6 +1,9 @@
-# Run in Google Colab
+# Run in Google Colab — METRIX
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DL4EM/michack3-reliable-sem/blob/main/notebooks/01_getting_started.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dFRYXlab/METRIX/blob/main/notebooks/01_getting_started.ipynb)
+
+- **Starter walkthrough:** `notebooks/01_getting_started.ipynb` (the mechanics below; synthetic demo by default, set `USE_PUBLIC_DATA = True` for the 48-image starter data).
+- **Frozen METRIX v1 results:** `notebooks/02_METRIX_v1_results.ipynb` displays the committed frozen outputs in `results/v1_outer/` without refitting or reading labels.
 
 1. Open the notebook and choose **File → Save a copy in Drive**.
 2. Select **Runtime → Run all** for the default synthetic demo. Setup downloads the project and installs its dependencies automatically.

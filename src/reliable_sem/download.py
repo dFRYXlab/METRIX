@@ -42,7 +42,7 @@ class HTTPRangeReader(io.RawIOBase):
             headers={
                 "Range": f"bytes={start}-{end}",
                 "Accept-Encoding": "identity",
-                "User-Agent": "michack3-reliable-sem/0.1",
+                "User-Agent": "METRIX-reliable-sem/0.1",
             },
         )
         with urllib.request.urlopen(req, timeout=90) as response:

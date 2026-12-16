@@ -3,7 +3,9 @@ __pycache__/
 *.pyc
 *.egg-info/
 .pytest_cache/
+.tools/
 .ruff_cache/
+data/download.log
 build/
 dist/
 .ipynb_checkpoints/
