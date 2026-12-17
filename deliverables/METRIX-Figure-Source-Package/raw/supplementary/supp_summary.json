@@ -1,0 +1,435 @@
+{
+  "supp_version": "METRIX-supplementary-1.0",
+  "generated_by": "scripts/supp_run_all.py",
+  "environment": {
+    "python": "3.14.4",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "scope": "Supplementary / post-hoc analyses on frozen METRIX v1 predictions, masks and calibration; Standard Starter data only (3 specimens, 12 ROIs, 48 starter views); no Extended Dataset.",
+  "outer_exposure_note": "Outer test previously exposed (scripts/diagnose_views.py printed evaluator-only outer predictions/labels for all 12 ROIs); supplementary analyses are post-hoc and retrospective, not independent confirmation.",
+  "frozen_results_unchanged_sha256": true,
+  "frozen_files_hashed": 16,
+  "frozen_initial_sha256": {
+    "results\\v1_outer\\budget_sweep.csv": "af66902c229161152fe13d30d2fee69a3fcf23baff15b8d71bf9ea26592f4d23",
+    "results\\v1_outer\\decision_trace.png": "6a3d714bf19dc64f55ffbc40c387698b7fb3e9f813e7c05d2911feb0e335a7e9",
+    "results\\v1_outer\\decision_trace_examples.png": "2f30d111a61b6d40fcbdea28724c6d768c51396f0a792c59c1a9ec04023b69d7",
+    "results\\v1_outer\\error_cost_coverage.png": "80a4a59169da5df5b852b30e6aaa19aabbc2f126d02d448e5966210704642885",
+    "results\\v1_outer\\per_specimen_performance.png": "d5795f0bc1dfaa2f8435b03bf04ad32cc3c67c21f6543bcbc1a89063b7210b28",
+    "results\\v1_outer\\policies_summary.csv": "a670f4e4fbf77d83a2fb97fe417bd1449c5bf2559342f827c19182462d0ff5ce",
+    "results\\v1_outer\\random_rows.csv": "7c63f79f353f115d5424cf695ffee6a3488ef9ba2214ca767f4e8bb52bc6979c",
+    "results\\v1_outer\\risk_coverage.png": "1fdcffa3096e396b26dfb52e85c13b9fd1edeacfff18dc69f5db00b292b831d9",
+    "results\\v1_outer\\rows.csv": "da2bdc6f88bee70a7e6de62ead8b80ec83e01add4fd6e15a34633b7a3bd42a02",
+    "results\\v1_outer\\segmentation_overlays.png": "826054c48d662a4645493bcbd0ef6c7d41d12ff802ad5833ffad14247267d8c9",
+    "results\\v1_outer\\summary.json": "380f8af4e2b58eaa95030521c46282bbc4b0594ec677ca3e4c57d515966bb7cc",
+    "results\\v1_outer\\threshold_sensitivity_rows.csv": "a0db9e0ada2f1b403ac62f1dbf6f7351522a7105b4bb7d4956ad3215ef61aec6",
+    "results\\v1_inner\\mask_gate_instances.json": "bdaeb757d149da86b349128dffd9a49a19db0d9d1452c9ecb66ef694d1122d3f",
+    "results\\v1_inner\\rows.csv": "ef82c9838f12131a084feb04fd4d28d15e81aed4278b8bf05ca696b9bc219d5e",
+    "results\\v1_inner\\summary.json": "ca86b7d73c06ff84911da1455cd24507c50baa05d26a070bc9f18ffca6e1042a",
+    "results\\v1_inner\\view_metrics.csv": "df0cb4c1e018862583e7367b54a460605fa4a273083adf9b69b76d462ea93a3d"
+  },
+  "verification_against_frozen": {
+    "rows_compared": 72,
+    "field_mismatches": [],
+    "max_abs_diff_by_field": {
+      "prediction_fraction": 0.0,
+      "reference_fraction": 0.0,
+      "error_pp": 0.0,
+      "iou": 0.0,
+      "cost_proxy": 0.0,
+      "risk_at_stop_pp": 0.0,
+      "reliability_score": 0.0,
+      "low_pred": 0.0,
+      "se_raw": 0.0,
+      "se_pred": 0.0,
+      "high_pred": 0.0,
+      "fused_low_se": 0.0,
+      "fused_high_se": 0.0,
+      "mask_iou_low_se": 0.0,
+      "mask_risk_low_se": 0.0,
+      "mask_iou_high_se": 0.0,
+      "mask_risk_high_se": 0.0
+    },
+    "label_access_during_evidence": 0,
+    "label_access_during_fit": {
+      "AsCast": {
+        "n_calls": 80,
+        "all_in_training_rois": true,
+        "rois": [
+          "Q980_0h_WC_Detail_Nital",
+          "Q980_0h_WC_Detail_Vilella",
+          "Q980_0h_WC_Overview_Nital",
+          "Q980_0h_WC_Overview_Vilella",
+          "Q980_9h_AC_Detail_Nital",
+          "Q980_9h_AC_Detail_Vilella",
+          "Q980_9h_AC_Overview_Nital",
+          "Q980_9h_AC_Overview_Vilella"
+        ]
+      },
+      "Q980_0h_WC": {
+        "n_calls": 80,
+        "all_in_training_rois": true,
+        "rois": [
+          "AsCast_Detail_Nital",
+          "AsCast_Detail_Vilella",
+          "AsCast_Overview_Nital",
+          "AsCast_Overview_Vilella",
+          "Q980_9h_AC_Detail_Nital",
+          "Q980_9h_AC_Detail_Vilella",
+          "Q980_9h_AC_Overview_Nital",
+          "Q980_9h_AC_Overview_Vilella"
+        ]
+      },
+      "Q980_9h_AC": {
+        "n_calls": 80,
+        "all_in_training_rois": true,
+        "rois": [
+          "AsCast_Detail_Nital",
+          "AsCast_Detail_Vilella",
+          "AsCast_Overview_Nital",
+          "AsCast_Overview_Vilella",
+          "Q980_0h_WC_Detail_Nital",
+          "Q980_0h_WC_Detail_Vilella",
+          "Q980_0h_WC_Overview_Nital",
+          "Q980_0h_WC_Overview_Vilella"
+        ]
+      }
+    },
+    "heldout_label_guard_tripped": false,
+    "fold_offsets_match_frozen": [
+      true,
+      true,
+      true
+    ],
+    "base_parameters_match_frozen": [
+      true,
+      true,
+      true
+    ],
+    "expected_rows_compared": 72,
+    "frozen_rows_total": 84,
+    "training_mean_rows_in_frozen": 12,
+    "all_checks_passed": true
+  },
+  "folds_meta": [
+    {
+      "outer_fold_held_out": "AsCast",
+      "training_specimens": [
+        "Q980_0h_WC",
+        "Q980_9h_AC"
+      ],
+      "training_rois": 8,
+      "test_rois": 4,
+      "se_offset": -0.26014459133148193,
+      "se_offset_frozen": -0.26014459133148193,
+      "base_parameters": {
+        "bse_low": [
+          null,
+          false
+        ],
+        "bse_high": [
+          null,
+          false
+        ],
+        "se_low": [
+          null,
+          false
+        ],
+        "se_high": [
+          null,
+          false
+        ]
+      },
+      "train_mean_fraction": 0.27465951442718506,
+      "label_calls_during_fit": 80
+    },
+    {
+      "outer_fold_held_out": "Q980_0h_WC",
+      "training_specimens": [
+        "AsCast",
+        "Q980_9h_AC"
+      ],
+      "training_rois": 8,
+      "test_rois": 4,
+      "se_offset": -0.22998547554016113,
+      "se_offset_frozen": -0.22998547554016113,
+      "base_parameters": {
+        "bse_low": [
+          null,
+          false
+        ],
+        "bse_high": [
+          null,
+          false
+        ],
+        "se_low": [
+          null,
+          false
+        ],
+        "se_high": [
+          null,
+          false
+        ]
+      },
+      "train_mean_fraction": 0.33897364139556885,
+      "label_calls_during_fit": 80
+    },
+    {
+      "outer_fold_held_out": "Q980_9h_AC",
+      "training_specimens": [
+        "AsCast",
+        "Q980_0h_WC"
+      ],
+      "training_rois": 8,
+      "test_rois": 4,
+      "se_offset": -0.17756831645965576,
+      "se_offset_frozen": -0.17756831645965576,
+      "base_parameters": {
+        "bse_low": [
+          null,
+          false
+        ],
+        "bse_high": [
+          null,
+          false
+        ],
+        "se_low": [
+          null,
+          false
+        ],
+        "se_high": [
+          null,
+          false
+        ]
+      },
+      "train_mean_fraction": 0.38949060440063477,
+      "label_calls_during_fit": 80
+    }
+  ],
+  "key_results": {
+    "adaptive_primary_accepted_mae_pp": 8.200461334652372,
+    "adaptive_primary_all_region_mae_pp": 11.315175890922546,
+    "adaptive_primary_coverage": 0.9166666666666666,
+    "adaptive_primary_iou_accepted": 0.5209020509828342,
+    "adaptive_primary_wrong_stop_all": 0.5833333333333334,
+    "adaptive_primary_wrong_stop_accepted": 0.611111111111111,
+    "adaptive_primary_total_cost_proxy": 20552089.6,
+    "pair_all_region_mae_pp": 11.302019158999125,
+    "pair_accepted_mae_pp": 11.302019158999125,
+    "pair_total_cost_proxy": 10066329.6,
+    "always_high_cost_reference": 130862284.8,
+    "policy_comparison_verification_all_match": true,
+    "replay_all_checks_passed": true,
+    "replay_trace_rows": 37,
+    "replay_escalated_rois": [
+      "AsCast_Detail_Nital"
+    ],
+    "provenance_all_checks_passed": true,
+    "measurement_threshold": {
+      "pooled_mean_signed_se_low_raw_pp": 22.25661277770996,
+      "pooled_mean_signed_se_low_calibrated_pp": 0.0,
+      "per_specimen_mean_signed_error_pp": {
+        "AsCast": {
+          "se_low_raw": 14.740920066833496,
+          "se_low_cal": -11.273539066314697,
+          "bse_low": -11.758852005004883,
+          "bse_high": -10.757231712341309
+        },
+        "Q980_0h_WC": {
+          "se_low_raw": 20.772743225097656,
+          "se_low_cal": -2.225804328918457,
+          "bse_low": 18.874168395996094,
+          "bse_high": 18.543291091918945
+        },
+        "Q980_9h_AC": {
+          "se_low_raw": 31.25617504119873,
+          "se_low_cal": 13.499343395233154,
+          "bse_low": 12.71677017211914,
+          "bse_high": 8.435702323913574
+        }
+      }
+    },
+    "matched_cost_single_escalation": {
+      "all_region_mae_pp": {
+        "adaptive_value": 11.315175890922546,
+        "n_controls_better_than_adaptive": 8,
+        "n_controls_equal_to_adaptive": 1,
+        "n_controls_worse_than_adaptive": 3,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.75,
+        "empirical_percentile_of_adaptive": 0.7083333333333334
+      },
+      "accepted_mae_pp": {
+        "adaptive_value": 8.200461334652372,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 0,
+        "n_controls_worse_than_adaptive": 12,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.0,
+        "empirical_percentile_of_adaptive": 0.0
+      },
+      "accepted_iou": {
+        "adaptive_value": 0.5209020509828342,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 0,
+        "n_controls_worse_than_adaptive": 12,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.0,
+        "empirical_percentile_of_adaptive": 0.0
+      },
+      "wrong_stop_fraction_of_all": {
+        "adaptive_value": 0.5833333333333334,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 0,
+        "n_controls_worse_than_adaptive": 12,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.0,
+        "empirical_percentile_of_adaptive": 0.0
+      },
+      "wrong_stop_fraction_of_accepted": {
+        "adaptive_value": 0.611111111111111,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 0,
+        "n_controls_worse_than_adaptive": 12,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.0,
+        "empirical_percentile_of_adaptive": 0.0
+      }
+    },
+    "matched_cost_and_coverage_144": {
+      "all_region_mae_pp": {
+        "adaptive_value": 11.315175890922546,
+        "n_controls_better_than_adaptive": 96,
+        "n_controls_equal_to_adaptive": 12,
+        "n_controls_worse_than_adaptive": 36,
+        "n_controls_total": 144,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.75,
+        "empirical_percentile_of_adaptive": 0.7083333333333334
+      },
+      "accepted_mae_pp": {
+        "adaptive_value": 8.200461334652372,
+        "n_controls_better_than_adaptive": 7,
+        "n_controls_equal_to_adaptive": 1,
+        "n_controls_worse_than_adaptive": 136,
+        "n_controls_total": 144,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.05555555555555555,
+        "empirical_percentile_of_adaptive": 0.052083333333333336
+      },
+      "accepted_iou": {
+        "adaptive_value": 0.5209020509828342,
+        "n_controls_better_than_adaptive": 10,
+        "n_controls_equal_to_adaptive": 1,
+        "n_controls_worse_than_adaptive": 133,
+        "n_controls_total": 144,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.0763888888888889,
+        "empirical_percentile_of_adaptive": 0.07291666666666667
+      },
+      "wrong_stop_fraction_of_all": {
+        "adaptive_value": 0.5833333333333334,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 96,
+        "n_controls_worse_than_adaptive": 48,
+        "n_controls_total": 144,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.6666666666666666,
+        "empirical_percentile_of_adaptive": 0.3333333333333333
+      },
+      "wrong_stop_fraction_of_accepted": {
+        "adaptive_value": 0.611111111111111,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 48,
+        "n_controls_worse_than_adaptive": 96,
+        "n_controls_total": 144,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.3333333333333333,
+        "empirical_percentile_of_adaptive": 0.16666666666666666
+      }
+    },
+    "matched_coverage_only_pair_12": {
+      "all_region_mae_pp": {
+        "adaptive_value": 11.315175890922546,
+        "n_controls_better_than_adaptive": 12,
+        "n_controls_equal_to_adaptive": 0,
+        "n_controls_worse_than_adaptive": 0,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 1.0,
+        "empirical_percentile_of_adaptive": 1.0
+      },
+      "accepted_mae_pp": {
+        "adaptive_value": 8.200461334652372,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 1,
+        "n_controls_worse_than_adaptive": 11,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.08333333333333333,
+        "empirical_percentile_of_adaptive": 0.041666666666666664
+      },
+      "accepted_iou": {
+        "adaptive_value": 0.5209020509828342,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 1,
+        "n_controls_worse_than_adaptive": 11,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.08333333333333333,
+        "empirical_percentile_of_adaptive": 0.041666666666666664
+      },
+      "wrong_stop_fraction_of_all": {
+        "adaptive_value": 0.5833333333333334,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 8,
+        "n_controls_worse_than_adaptive": 4,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.6666666666666666,
+        "empirical_percentile_of_adaptive": 0.3333333333333333
+      },
+      "wrong_stop_fraction_of_accepted": {
+        "adaptive_value": 0.611111111111111,
+        "n_controls_better_than_adaptive": 0,
+        "n_controls_equal_to_adaptive": 4,
+        "n_controls_worse_than_adaptive": 8,
+        "n_controls_total": 12,
+        "fraction_controls_at_least_as_good_as_adaptive": 0.3333333333333333,
+        "empirical_percentile_of_adaptive": 0.16666666666666666
+      }
+    }
+  },
+  "outputs": [
+    "a_calibration_diagnostics.json",
+    "a_error_decomposition_summary.csv",
+    "a_region_error_decomposition.csv",
+    "a_specimen_bias.csv",
+    "a_threshold_sensitivity.csv",
+    "a_threshold_sensitivity_summary.csv",
+    "a_view_errors.csv",
+    "a_view_spread.csv",
+    "b_fraction_level_bins.csv",
+    "b_reliability_associations.csv",
+    "b_reliability_roi_table.csv",
+    "c_per_roi_view_effects.csv",
+    "c_view_effect_summary.csv",
+    "d_policy_comparison.csv",
+    "d_policy_per_roi.csv",
+    "d_policy_per_specimen.csv",
+    "d_policy_verification.json",
+    "e_control_summary.json",
+    "e_matched_cost_coverage_144.csv",
+    "e_matched_cost_single_escalation.csv",
+    "e_matched_coverage_pair_12.csv",
+    "f_replay_audit_summary.json",
+    "f_replay_trace.csv",
+    "frozen-sha256-after.txt",
+    "frozen-sha256-before.txt",
+    "g_checks.csv",
+    "g_provenance_audit.json",
+    "g_provenance_table.csv",
+    "h_annotation_boundary_crossings.csv",
+    "h_annotation_boundary_per_roi.csv",
+    "h_annotation_boundary_reference.csv",
+    "h_annotation_boundary_summary.csv",
+    "h_loso_jackknife.csv",
+    "h_loso_jackknife.json",
+    "h_specimen_metrics.csv",
+    "supp_analysis_results.json",
+    "supp_outputs_manifest.csv",
+    "supp_summary.json"
+  ]
+}
