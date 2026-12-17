@@ -25,7 +25,7 @@
 | Supplementary pipeline | `python -X utf8 scripts\supp_run_all.py` | 0 | 67.9 s | 72/72 frozen rows verified; replay 37 rows 0 violations/0 label accesses; provenance checks pass; frozen unchanged 16 files; **40 files in `results/supplementary/` = 39 manifest-listed outputs + `supp_outputs_manifest.csv`** (includes new `h_cluster_aware_reliability.json` and `d_immediate_abstain_tgrid.csv`) |
 | Notebook 03 | `python -X utf8 scripts\run_notebook_03.py` | 0 | 95.4 s | Executed `notebooks/03_METRIX_supplementary.ipynb`: **11 code cells, 11 output blocks, errors=0**; real captured stdout/stderr embedded (local documented harness; nbformat/nbclient not installed); outputs include specimen-cluster-aware reliability and immediate-abstain T-grid table |
 | Full pytest suite | `python -X utf8 -m pytest tests -q` | 0 | 15.29 s pytest (24.06 s wall) | **50 passed, 1 warning** (`50 passed, 1 warning in 15.29s`); warning is third-party `anyio` pytest deprecation only. Breakdown: **33 baseline** (11 `tests/test_v1.py` + 22 starter tests) + **17 supplementary tests** in `tests/test_supp.py` |
-| Figure Source Package | `python -X utf8 scripts\supp_build_figure_package.py` | 0 | 106.6 s | **303 package files, 303 manifest rows, 0 unlisted, 0 missing, 303 ZIP entries, testzip None**; ZIP `deliverables/METRIX-Figure-Source-Package.zip` = **71,049,481 bytes (71.05 MB), SHA256 `91f968e4ac819063d14218e8f4400b8a3c43f6121091f55144782c461da09575`** |
+| Figure Source Package | `python -X utf8 scripts\supp_build_figure_package.py` | 0 | 106.6 s | **303 package files, 303 manifest rows, 0 unlisted, 0 missing, 303 ZIP entries, testzip None**; ZIP `deliverables/METRIX-Figure-Source-Package.zip` = **71,049,774 bytes (71.05 MB), SHA256 `43de50d67b89bc292d2c7226047c6bb3f178094c9f47ff19231375e596c32d1c`** |
 | Rendered docs rebuild | `python -X utf8 scripts\build_project_summary.py`; `python -X utf8 scripts\build_presentation.py`; PowerPoint COM export PPTX→PDF | 0 | — | `docs/PROJECT-SUMMARY.pdf` (96,725 bytes), `docs/METRIX-Presentation.pptx` (11 slides) and `docs/METRIX-Presentation.pdf` (597,395 bytes) rebuilt after M1–M10 wording corrections |
 
 ### Test-count reconciliation and added tests
@@ -75,10 +75,10 @@
 
 - Path: `deliverables/METRIX-Figure-Source-Package/` and `deliverables/METRIX-Figure-Source-Package.zip`.
 - Directory files: **303**; `FIGURE-MANIFEST.csv`: **303 rows**, all 303 on-disk files listed, **0 missing, 0 unlisted** (including `FIGURE-MANIFEST.csv` itself).
-- ZIP: **303 entries**, **testzip None**, size **71,049,481 bytes (71.05 MB)**, SHA256 **`91f968e4ac819063d14218e8f4400b8a3c43f6121091f55144782c461da09575`**.
-- `SHA256SUMS.txt`: 302 entries (all package files except `SHA256SUMS.txt` itself), **0 mismatches**.
-- `README.md` count text agrees: "303 rows; every one of the 303 files"; includes new `raw/supplementary/h_cluster_aware_reliability.json` and `raw/supplementary/d_immediate_abstain_tgrid.csv`; scripts copies equal repo `scripts/supp_build_figure_package.py`, `scripts/supp_run_all.py`, `scripts/run_notebook_03.py`; `raw/frozen_sha256.txt` attests frozen files.
-- Raw supplementary outputs copied byte-identically from `results/supplementary/`; `supp_outputs_manifest.csv` lists 39 outputs (40 files with manifest itself).
+- ZIP: **303 entries**, **testzip None**, size **71,049,774 bytes (71.05 MB)**, SHA256 **`43de50d67b89bc292d2c7226047c6bb3f178094c9f47ff19231375e596c32d1c`**.
+- `SHA256SUMS.txt`: 302 entries (all package files except `SHA256SUMS.txt` itself), **0 mismatches** locally and in clean clone. Package text files are CRLF-normalized and covered by `.gitattributes` (`eol=crlf`) so Git checkout preserves bytes across platforms.
+- `README.md` count text agrees: "303 rows; every one of the 303 files"; includes new `raw/supplementary/h_cluster_aware_reliability.json` and `raw/supplementary/d_immediate_abstain_tgrid.csv`; scripts copies match repo `scripts/supp_build_figure_package.py`, `scripts/supp_run_all.py`, `scripts/run_notebook_03.py` in normalized text content (CRLF-normalized); `raw/frozen_sha256.txt` attests frozen files.
+- Raw supplementary outputs match `results/supplementary/` byte-for-byte in the local build (39 outputs + manifest); `supp_outputs_manifest.csv` lists 39 outputs (40 files with manifest itself).
 
 ## 8. Clean-clone verification (pushed origin)
 

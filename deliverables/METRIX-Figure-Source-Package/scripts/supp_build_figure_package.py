@@ -634,11 +634,23 @@ All supplementary outputs are deterministic (fixed seeds for Monte-Carlo permuta
     (pkg / "README.md").write_text(text, encoding="utf-8")
 
 
+def normalize_text_eol_crlf(pkg: Path):
+    """Force CRLF on all packaged text files so SHA256SUMS matches Git checkout
+    (paired with .gitattributes eol=crlf for package text files). Binary images
+    are untouched."""
+    exts = {".md", ".py", ".csv", ".json", ".txt"}
+    for path in pkg.rglob("*"):
+        if path.is_file() and path.suffix.lower() in exts and path.name != "SHA256SUMS.txt":
+            data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n").replace(b"\n", b"\r\n")
+            path.write_bytes(data)
+
+
 def write_sha256sums(pkg: Path):
+    normalize_text_eol_crlf(pkg)
     lines = []
     for path in sorted(p for p in pkg.rglob("*") if p.is_file() and p.name != "SHA256SUMS.txt"):
         lines.append(f"{supp_common.sha256_file(path)}  {path.relative_to(pkg).as_posix()}")
-    (pkg / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (pkg / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\r\n")
 
 
 def main():
