@@ -1,0 +1,111 @@
+{
+  "checks": {
+    "pdf_pages": 1,
+    "page_mm": [
+      840.99,
+      1188.89
+    ],
+    "fonts": [
+      "AAAAAA+TimesNewRomanPS-BoldMT",
+      "BAAAAA+TimesNewRomanPSMT"
+    ],
+    "all_fonts_times_new_roman": true,
+    "min_effective_image_ppi": 197.1,
+    "images_placed": 9,
+    "banned_informal_terms_in_pdf_text": [],
+    "header_middle_dot_or_bullet_separators": 0,
+    "reference_entries_declared": 6,
+    "qr_github_real": true,
+    "qr_video_status": "reserved placeholder pending real public video URL; no fabricated URL/QR",
+    "video_url_file_exists": false,
+    "html_source_bytes": 17842,
+    "editable_source": "HTML/CSS + assets; re-run build_poster_v2.py after adding VIDEO_URL.txt to insert real video QR",
+    "visual_inspection": "PASS after iterating: cropped embedded titles from Figure 1 tiles, removed header middle-dot separators, increased type/figures to use poster area; QR header crop and full preview inspected; no clipping seen; 1 page A0; columns balanced with right column full to references. Labeled draft pending human design approval and real video QR.",
+    "qr_positions_in_upper_right": 2,
+    "real_scannable_qr_codes_now": 1,
+    "reserved_qr_slots_pending_video_url": 1
+  },
+  "images": [
+    {
+      "width_px": 740,
+      "height_px": 740,
+      "display_mm": [
+        40.0,
+        40.2
+      ],
+      "effective_ppi": 467.4
+    },
+    {
+      "width_px": 1138,
+      "height_px": 1025,
+      "display_mm": [
+        146.6,
+        132.0
+      ],
+      "effective_ppi": 197.2
+    },
+    {
+      "width_px": 958,
+      "height_px": 1025,
+      "display_mm": [
+        123.4,
+        132.0
+      ],
+      "effective_ppi": 197.2
+    },
+    {
+      "width_px": 959,
+      "height_px": 1025,
+      "display_mm": [
+        123.4,
+        132.0
+      ],
+      "effective_ppi": 197.2
+    },
+    {
+      "width_px": 958,
+      "height_px": 1025,
+      "display_mm": [
+        123.4,
+        132.0
+      ],
+      "effective_ppi": 197.1
+    },
+    {
+      "width_px": 5851,
+      "height_px": 3778,
+      "display_mm": [
+        251.6,
+        162.5
+      ],
+      "effective_ppi": 590.6
+    },
+    {
+      "width_px": 5711,
+      "height_px": 3922,
+      "display_mm": [
+        123.3,
+        84.7
+      ],
+      "effective_ppi": 1176.5
+    },
+    {
+      "width_px": 5774,
+      "height_px": 3602,
+      "display_mm": [
+        123.3,
+        77.0
+      ],
+      "effective_ppi": 1188.3
+    },
+    {
+      "width_px": 5059,
+      "height_px": 3780,
+      "display_mm": [
+        251.6,
+        188.1
+      ],
+      "effective_ppi": 510.4
+    }
+  ]
+}

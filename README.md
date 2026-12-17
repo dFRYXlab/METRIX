@@ -2,6 +2,17 @@
 
 **dFRYX LAB · Microscopy Hackathon 3 · Challenge 3.19 — Know When to Stop**
 
+
+## Submission Release 2026-12-18 (frozen METRIX v1; documentation/communication v2.0)
+
+This release preserves the frozen deterministic METRIX v1 science and validated Workbench while adding overnight execution evidence and revised academic communication materials. See [`docs/release/RELEASE-NOTES-2026-12-18.md`](docs/release/RELEASE-NOTES-2026-12-18.md) for verified assets, exact checksums and limitations.
+
+- **Execution evidence:** METRIX Workbench PASS 12/12 development and 14/14 restricted-PATH isolated portable; AFM TRIAD PASS 31/31 development and 33/33 isolated portable, including real authorized NHF uploads. Clean physical/virtual-machine verification was NOT tested.
+- **Presentation v2.0:** 8 slides, white/Times New Roman, 16:9, 58 native PowerPoint On Click entrance effects and 8 fade transitions verified; speaker notes on every slide; 245?255 narration words targeting 120 s. Video QR and final voiceover/video remain human tasks.
+- **Poster A0 v2.0:** three-column academic redesign, pure white, TNR fonts embedded, 841?1189 mm, real GitHub QR verified; video QR slot reserved pending actual public video URL ? poster is a human-review draft, not self-approved final design.
+- **Two-page summary v2.0:** A4 two pages, TNR embedded, formal academic structure, verified references. **Video production package:** script, SRT/VTT (provisional timing), unified timeline, assets; human voiceover, final MP4/demo recording not generated in the overnight window.
+- **Not completed / not claimed:** new Figure v1.1 minor revisions, Workbench UI polish v1.1, Colab notebook 04/full cloud run, Claude P1?P6 substantive reviews (overnight restriction stopped paid model use after only a small inference test). Frozen v1 and existing v1.0 deliverables remain authoritative.
+
 Can an SEM workflow tell when a microstructure measurement is reliable — and when another image would actually help?
 
 METRIX measures the **eutectic-carbide area fraction** in high-chromium cast iron from registered SEM views, then decides whether to **accept** the measurement from a cheap detector pair or **escalate** to a high-dwell view and possibly **abstain**. The contribution is a reliability-aware metrology loop with an explainable per-region decision trace, evaluated under specimen-held-out folds against fixed acquisitions and equal-cost random escalation.

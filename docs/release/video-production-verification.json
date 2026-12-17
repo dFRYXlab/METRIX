@@ -1,0 +1,103 @@
+{
+  "status": "PRODUCTION FILES READY; TIMING PROVISIONAL; HUMAN VOICEOVER/RECORDING PENDING",
+  "presentation_copied_sha256": {
+    "METRIX_Presentation.pptx": "6f54ddd53ff5c06ba56a086c6046c6d422c02b23aab2348d9ced09640ca69831",
+    "METRIX_Presentation.pdf": "160b796c81783fab83e6546e5ad40d14b6213de67bcbc5b45ce783acb7919c02"
+  },
+  "slides": 8,
+  "narration_words_total": 245,
+  "target_duration_s": 120,
+  "voiceover_duration_range_s": [
+    115,
+    125
+  ],
+  "human_voiceover_recorded": false,
+  "subtitle_cues": 40,
+  "srt_sha256": "f7591f794def83bd3182cff437796555f282b4dbf5fe915bba6c422dd78b4f2d",
+  "vtt_sha256": "77c14e300a535b630551ad01e83626a01b3e7350fa9112d5c84700b1425d8ee1",
+  "subtitle_validation_errors": [],
+  "subtitle_utf8": true,
+  "timeline_rows": 58,
+  "timeline_covers_all_native_animation_events": true,
+  "assets_files": 33,
+  "optional_media": {
+    "METRIX_Presentation_No_Subtitles.mp4": "NOT GENERATED",
+    "METRIX_Workbench_Demo.mp4": "NOT RECORDED (real execution screenshots supplied)",
+    "METRIX_Voiceover.wav": "NOT RECORDED (human recording required; not fabricated)"
+  },
+  "capcut_import_tested": false,
+  "slides_timing_provisional": [
+    {
+      "slide": 1,
+      "start": 0,
+      "end": 6,
+      "duration": 6,
+      "words": 16,
+      "cues": 3,
+      "native_animations": 3
+    },
+    {
+      "slide": 2,
+      "start": 6,
+      "end": 18,
+      "duration": 12,
+      "words": 27,
+      "cues": 4,
+      "native_animations": 10
+    },
+    {
+      "slide": 3,
+      "start": 18,
+      "end": 37,
+      "duration": 19,
+      "words": 29,
+      "cues": 5,
+      "native_animations": 18
+    },
+    {
+      "slide": 4,
+      "start": 37,
+      "end": 54,
+      "duration": 17,
+      "words": 33,
+      "cues": 5,
+      "native_animations": 5
+    },
+    {
+      "slide": 5,
+      "start": 54,
+      "end": 72,
+      "duration": 18,
+      "words": 42,
+      "cues": 7,
+      "native_animations": 4
+    },
+    {
+      "slide": 6,
+      "start": 72,
+      "end": 87,
+      "duration": 15,
+      "words": 26,
+      "cues": 4,
+      "native_animations": 6
+    },
+    {
+      "slide": 7,
+      "start": 87,
+      "end": 107,
+      "duration": 20,
+      "words": 42,
+      "cues": 7,
+      "native_animations": 6
+    },
+    {
+      "slide": 8,
+      "start": 107,
+      "end": 120,
+      "duration": 13,
+      "words": 30,
+      "cues": 5,
+      "native_animations": 6
+    }
+  ]
+}

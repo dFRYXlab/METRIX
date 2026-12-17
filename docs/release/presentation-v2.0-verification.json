@@ -1,0 +1,201 @@
+{
+  "pptx": "G:\\michack3-portable\\release\\Presentation-v2.0\\METRIX_Presentation.pptx",
+  "pptx_sha256": "6f54ddd53ff5c06ba56a086c6046c6d422c02b23aab2348d9ced09640ca69831",
+  "pdf": "G:\\michack3-portable\\release\\Presentation-v2.0\\METRIX_Presentation.pdf",
+  "pdf_sha256": "160b796c81783fab83e6546e5ad40d14b6213de67bcbc5b45ce783acb7919c02",
+  "slides": 8,
+  "slide_width_in": 13.333,
+  "slide_height_in": 7.5,
+  "aspect_ratio": 1.7778,
+  "subtitle_safe_band": {
+    "top_in": 6.3,
+    "height_in": 1.2,
+    "fraction_of_frame": 0.16
+  },
+  "native_com_effects_total": 58,
+  "native_trigger_types_observed": [
+    1
+  ],
+  "native_effect_types_observed": [
+    10,
+    22
+  ],
+  "slide_level_native_click_effects": 58,
+  "pdf_pages": 8,
+  "pdf_page_sizes_in": [
+    [
+      13.333,
+      7.5
+    ],
+    [
+      13.333,
+      7.5
+    ],
+    [
+      13.333,
+      7.5
+    ],
+    [
+      13.333,
+      7.5
+    ],
+    [
+      13.333,
+      7.5
+    ],
+    [
+      13.333,
+      7.5
+    ],
+    [
+      13.333,
+      7.5
+    ],
+    [
+      13.333,
+      7.5
+    ]
+  ],
+  "pdf_fonts": [
+    "BCDEEE+TimesNewRomanPS-BoldMT",
+    "BCDFEE+TimesNewRomanPS-BoldMT",
+    "BCDGEE+TimesNewRomanPSMT",
+    "BCDHEE+TimesNewRomanPS-ItalicMT",
+    "BCDIEE+TimesNewRomanPSMT",
+    "BCDJEE+TimesNewRomanPS-ItalicMT",
+    "BCDKEE+TimesNewRomanPS-BoldItalicMT"
+  ],
+  "narration_words_total": 255,
+  "estimated_speech_seconds_125wpm": 122.4,
+  "estimated_speech_seconds_130wpm": 117.7,
+  "per_slide": [
+    {
+      "slide": 1,
+      "shapes": 6,
+      "text_chars": 283,
+      "pictures": 0,
+      "native_click_effects": 3,
+      "native_entrance_effects": 3,
+      "notes_present": true,
+      "notes_chars": 691,
+      "notes_has_narration": true,
+      "notes_has_duration": true,
+      "notes_has_timestamp": true,
+      "notes_has_animation_cues": true,
+      "max_shape_bottom_in": 6.05,
+      "shapes_below_safe_band": []
+    },
+    {
+      "slide": 2,
+      "shapes": 13,
+      "text_chars": 303,
+      "pictures": 0,
+      "native_click_effects": 10,
+      "native_entrance_effects": 10,
+      "notes_present": true,
+      "notes_chars": 773,
+      "notes_has_narration": true,
+      "notes_has_duration": true,
+      "notes_has_timestamp": true,
+      "notes_has_animation_cues": true,
+      "max_shape_bottom_in": 5.49,
+      "shapes_below_safe_band": []
+    },
+    {
+      "slide": 3,
+      "shapes": 22,
+      "text_chars": 717,
+      "pictures": 3,
+      "native_click_effects": 18,
+      "native_entrance_effects": 18,
+      "notes_present": true,
+      "notes_chars": 978,
+      "notes_has_narration": true,
+      "notes_has_duration": true,
+      "notes_has_timestamp": true,
+      "notes_has_animation_cues": true,
+      "max_shape_bottom_in": 6.2,
+      "shapes_below_safe_band": []
+    },
+    {
+      "slide": 4,
+      "shapes": 8,
+      "text_chars": 345,
+      "pictures": 1,
+      "native_click_effects": 5,
+      "native_entrance_effects": 5,
+      "notes_present": true,
+      "notes_chars": 935,
+      "notes_has_narration": true,
+      "notes_has_duration": true,
+      "notes_has_timestamp": true,
+      "notes_has_animation_cues": true,
+      "max_shape_bottom_in": 6.14,
+      "shapes_below_safe_band": []
+    },
+    {
+      "slide": 5,
+      "shapes": 7,
+      "text_chars": 342,
+      "pictures": 2,
+      "native_click_effects": 4,
+      "native_entrance_effects": 4,
+      "notes_present": true,
+      "notes_chars": 995,
+      "notes_has_narration": true,
+      "notes_has_duration": true,
+      "notes_has_timestamp": true,
+      "notes_has_animation_cues": true,
+      "max_shape_bottom_in": 6.2,
+      "shapes_below_safe_band": []
+    },
+    {
+      "slide": 6,
+      "shapes": 9,
+      "text_chars": 647,
+      "pictures": 1,
+      "native_click_effects": 6,
+      "native_entrance_effects": 6,
+      "notes_present": true,
+      "notes_chars": 859,
+      "notes_has_narration": true,
+      "notes_has_duration": true,
+      "notes_has_timestamp": true,
+      "notes_has_animation_cues": true,
+      "max_shape_bottom_in": 6.2,
+      "shapes_below_safe_band": []
+    },
+    {
+      "slide": 7,
+      "shapes": 9,
+      "text_chars": 492,
+      "pictures": 1,
+      "native_click_effects": 6,
+      "native_entrance_effects": 6,
+      "notes_present": true,
+      "notes_chars": 1035,
+      "notes_has_narration": true,
+      "notes_has_duration": true,
+      "notes_has_timestamp": true,
+      "notes_has_animation_cues": true,
+      "max_shape_bottom_in": 6.28,
+      "shapes_below_safe_band": []
+    },
+    {
+      "slide": 8,
+      "shapes": 9,
+      "text_chars": 609,
+      "pictures": 0,
+      "native_click_effects": 6,
+      "native_entrance_effects": 6,
+      "notes_present": true,
+      "notes_chars": 821,
+      "notes_has_narration": true,
+      "notes_has_duration": true,
+      "notes_has_timestamp": true,
+      "notes_has_animation_cues": true,
+      "max_shape_bottom_in": 6.26,
+      "shapes_below_safe_band": []
+    }
+  ]
+}

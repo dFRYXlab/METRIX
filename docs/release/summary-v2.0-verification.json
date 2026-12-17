@@ -1,0 +1,26 @@
+{
+  "pdf_pages": 2,
+  "page_sizes_mm": [
+    [
+      209.9,
+      297.0
+    ],
+    [
+      209.9,
+      297.0
+    ]
+  ],
+  "fonts": [
+    "AAAAAA+TimesNewRomanPS-BoldMT",
+    "BAAAAA+TimesNewRomanPSMT",
+    "CAAAAA+TimesNewRomanPS-ItalicMT"
+  ],
+  "all_fonts_tnr": true,
+  "pdf_bytes": 145748,
+  "pdf_sha256": "f63ebd5bb17dfff1fa0e4a3c15331b00fae311c6613d6af4983aa0abd913c2d7",
+  "contains_all_sections": true,
+  "mentions_retrospective_outer_exposure": true,
+  "corrected_cost_statement": true,
+  "no_old_internal_hashes": true,
+  "status": "CONTENT CANDIDATE / HUMAN REVIEW REQUIRED"
+}

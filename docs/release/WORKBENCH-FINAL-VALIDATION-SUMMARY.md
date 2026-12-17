@@ -1,0 +1,31 @@
+# WORKBENCH FINAL VALIDATION SUMMARY
+
+**Prepared:** 18 Dec 2026 ~00:58 ICT. **Directive:** ADDITIONAL DIRECTIVE — Overnight Workbench Validation & Final Readiness; ADDITIONAL DIRECTIVE — Final Release and Material Management.
+
+## Bottom line
+Both Workbench applications were actually executed, interacted with, exported and shut down in two runtime environments. **METRIX Workbench: VERIFIED — PASS 12/12 dev and 14/14 isolated portable. AFM TRIAD Workbench: VERIFIED — PASS 31/31 dev and 33/33 isolated portable.** No critical application bug and no scientific numerical discrepancy was found in tested workflows. Clean physical/virtual-machine verification was **NOT TESTED**; Environment B is restricted-PATH isolated-runtime testing on the same Windows computer.
+
+| Application | Environment A (existing dev runtime) | Environment B (isolated packaged runtime) | Scientific consistency | Real GUI / screenshots | Final status |
+|---|---|---|---|---|---|
+| METRIX Workbench v1.0.0 (frozen METRIX v1, Challenge 3.19) | PASS 12/12; cold ready 22.62 s first / 39.637 s rerun; all 12 replay rows matched; exports opened | PASS 14/14; cold ready 47.495 s fresh cache; warm rerun 12.633 s; bundled runtime path + restricted env verified; all 12 replay rows matched | Benchmark 0 mismatches; canonical adaptive coverage 11/12, accepted macro MAE 8.200461 pp, all-region MAE 11.315176 pp, cost 20,552,089.6; Nital ABSTAIN cost 11,114,905.6; identical both envs | Computer-control clicked Start → Step → REQUEST BSE-high → Step → ABSTAIN; 12 browser screenshots each env + 3 desktop screenshots | **VERIFIED** |
+| AFM TRIAD v1.0.0 (Challenges 2.10, 1.12, 1.14) | PASS 31/31; cold ready 5.342 s; all 3 modules + real NHF uploads ran; exports opened | PASS 33/33; cold ready 16.38 s; packaged AFM-TRIAD.exe only; all modules + real NHF uploads ran identically | SIMULATE nominal exact frozen values; ASSESS demo 79.94; real Albert_A_1.nhf score 69.47; RECONSTRUCT demo RMSE 0.0542 nN; real 54.9 MB NHF RMSE 0.0873 nN, peak 0.0387 nN, adhesion 0.1987 nN; identical both envs | Computer-control clicked Run thermal twin (completed 8.4 s); 10 browser screenshots each env | **VERIFIED** |
+
+## Environmental truth and limitations
+- **Genuine clean-machine verification:** NOT TESTED. No clean Windows VM/Sandbox was available, and enabling Windows features/installing virtualization was prohibited. Do not label restricted-PATH results as clean-machine proof.
+- **METRIX Environment B isolation:** fresh extraction of verified `METRIX-Windows-x64-Portable.zip` (123,429,659 bytes; SHA-256 `4b12373faf3ede7d8490293e70d917acd67122fbcb1821a3a4bcbb2efc1a2311`), path with spaces, restricted PATH containing only Windows system dirs, no Python/Node/PYTHONPATH/PYTHONHOME/NODE_PATH/VIRTUAL_ENV, fresh cache, dead external proxy vars + loopback NO_PROXY. Actual child executable: `...\\fresh\\METRIX\\runtime\\python.exe`; launcher `...\\fresh\\METRIX\\METRIX.exe`. Offline localhost operation passed; Job Object clean shutdown passed.
+- **TRIAD Environment B isolation:** fresh extraction of `AFM-TRIAD-Windows-x64-Portable.zip` (94,586,324 bytes; 204.1 MB extracted), path with spaces, restricted PATH and cleared Python/Node env vars. Actual process: `...\\fresh\\AFM-TRIAD.exe`. Packaged exe prepended its own bundled `_internal\\pywin32_system32` to PATH; PATH still contained only bundle + Windows dirs, no system Python/Node. Clean POST `/api/shutdown` passed.
+- **Development runtimes:** METRIX dev used system Python 3.14.4; TRIAD dev used existing AFM project venv Python 3.11.9 because system Python 3.14 lacked h5py needed for real NHF file reading. That was an environment prerequisite issue, not a packaged app failure.
+- **Synthetic vs real data:** TRIAD SIMULATE and packaged demo inputs are synthetic/illustrative by design and clearly labelled, not experimental evidence. Real challenge NHF files were additionally uploaded through both environments for ASSESS (Challenge 1.12, Albert_A_1.nhf) and RECONSTRUCT (Challenge 1.14, 54.9 MB file), with outputs/exports verified. Unsupported/malformed inputs returned clean HTTP 400; unknown route 404. TRIAD interactive upload mode is demonstration output, not a full-study evaluation; ASSESS has no verified real quality labels.
+- **Resource metrics limitations:** METRIX Env A CPU/RAM and Env B cold-start RSS were not captured reliably due a harness psutil sampling gap; Env B live follow-up recorded post-workflow RSS 18.0 MB and peak working set ≈355.9 MB, cumulative CPU ≈30.03 s. TRIAD Env A CPU ≈78.95 s, peak working set ≈441.0 MB; Env B CPU ≈56.02 s, peak working set ≈466.1 MB. These are process-tree cumulative/working-set observations, not formal profiler peaks. Only one full execution per environment plus confirmation runs; optional three-run median not performed because complete functional verification was prioritized.
+- **No modifications to frozen science or validated artifacts:** existing portable ZIPs, frozen repos, benchmark values and outputs untouched. No new UI polish build was made, so the existing verified portable v1.0 ZIP remains authoritative fallback. Unsigned executables may trigger SmartScreen on interactive download.
+
+## Deliverables and evidence
+- Reports: `METRIX-WORKBENCH-EXECUTION-REPORT.md/.pdf` (3 pages, rendered and visually checked); `TRIAD-WORKBENCH-EXECUTION-REPORT.md/.pdf` (4 pages, rendered and visually checked).
+- Comparisons: `METRIX-ENVIRONMENT-COMPARISON.csv`; `TRIAD-ENVIRONMENT-COMPARISON.csv`.
+- Logs/raw evidence: `WORKBENCH-TEST-LOGS/`; harness scripts in `scripts/`; per-environment raw JSON in `*-ENV-*` folders.
+- Screenshots: `WORKBENCH-TEST-SCREENSHOTS/METRIX-ENV-A`, `METRIX-ENV-B`, `TRIAD-ENV-A`, `TRIAD-ENV-B` (real browser runs, desktop capture evidence, contact sheets).
+- Exported results: `WORKBENCH-EXPORTED-RESULTS/METRIX-ENV-A-DEV`, `METRIX-ENV-B-ISOLATED`, `TRIAD-ENV-A-DEV`, `TRIAD-ENV-B-ISOLATED`.
+- Model history: `MODEL-EXECUTION-AND-FAILOVER-LOG.md`.
+
+## Remaining human actions
+No Workbench blocker requires human repair before submission. Human only needs to review the evidence if desired, complete voiceover/video, approve final academic designs, fill Tally human fields and press final Submit; the app itself was executed and verified by MTC.
