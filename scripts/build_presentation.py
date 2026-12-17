@@ -173,7 +173,7 @@ tb(s, 0.9, 1.7, 11.8, 1.2, "METRIX", size=78, color=WHITE, bold=True)
 tb(s, 0.92, 2.95, 11.6, 0.6, "Reliability-Aware Microstructure Analysis", size=32, color=AMBER, bold=False)
 tb(s, 0.92, 3.75, 11.0, 0.8, "Know when to stop: a cheap cross-detector check before expensive high-dwell imaging", size=18, color=MUTED, italic=True)
 # accent cards
-cards = [("27.9%", "lower MAE than always-low BSE\n15.67 → 11.30 pp at 7.7% cost"), ("8.20 pp", "frozen adaptive accepted MAE\ncoverage 0.92 · 15.7% of always-high cost"), ("0.61", "wrong-stop among accepted —\nhonest weak-gate result, not hidden")]
+cards = [("27.9%", "lower MAE than always-low BSE (2/3 specimens)\n15.67 → 11.30 pp at 7.7% cost; worse on Q980 9h AC"), ("8.20 pp", "adaptive accepted MAE at cov 11/12\nall-region 11.32 ≈ pair/random 11.27"), ("0.61", "wrong-stop among accepted (macro)\npooled 7/11 = 0.636; honest weak gate")]
 for i, (big, small) in enumerate(cards):
     x = 0.92 + i * 4.05
     rect(s, x, 4.95, 3.75, 1.42, fill=PANEL)
@@ -203,7 +203,7 @@ bullets(s, 7.45, 3.75, 5.0, 2.8, [
 footer(s)
 
 # ---------------------------------------------------------------- slide 3: protocol / disclosure
-s = slide(); header(s, "Evaluation protocol", "Frozen before one outer run — and honestly disclosed", 3)
+s = slide(); header(s, "Evaluation protocol", "Design frozen after earlier exposure; outer run once — disclosed", 3)
 # left column protocol cards
 cards = [
     ("SPLIT", "Leave-one-specimen-out: 3 folds. Every view and ROI of a held-out specimen is excluded from fitting and tuning."),
@@ -218,7 +218,7 @@ for i, (lab, body) in enumerate(cards):
 # right panel disclosure
 rect(s, 7.2, 1.72, 5.5, 2.55, fill=RGBColor(0x3A, 0x1A, 0x1A), line=RED)
 tb(s, 7.42, 1.88, 5.05, 0.35, "OUTER-TEST EXPOSURE DISCLOSURE", size=11, color=AMBER, bold=True)
-tb(s, 7.42, 2.28, 5.05, 1.85, "An earlier evaluator-only diagnostic printed held-out predictions and labels for all 12 ROIs. The outer test is NOT pristine. T = 0.70 and all design choices were fixed on training-only inner validation before the frozen run; treat results as retrospective validation.", size=12.5, color=WHITE)
+tb(s, 7.42, 2.28, 5.05, 1.85, "An earlier evaluator-only diagnostic printed held-out predictions and labels for all 12 ROIs. The design was frozen on training-only inner validation AFTER that exposure; the frozen outer evaluation was then run once. The outer test is NOT pristine; all results are retrospective/post-hoc.", size=12.5, color=WHITE)
 rect(s, 7.2, 4.45, 5.5, 2.25, fill=PANEL)
 tb(s, 7.42, 4.6, 5.05, 0.35, "CONTROLS REPORTED", size=11, color=TEAL, bold=True)
 bullets(s, 7.42, 4.98, 5.0, 1.65, [
@@ -234,8 +234,8 @@ s = slide(); header(s, "Frozen METRIX v1 method", "Buy the cheap pair first; esc
 # pipeline boxes
 steps = [
     ("1", "Otsu per view", "Image-only 1st/99th percentile normalization. Polarity fitted on training masks only; all views select dark carbide."),
-    ("2", "Calibrate SE", "BSE raw. One additive offset for se_low, fitted on cross-fitted training specimens (fold offsets −26.0 / −23.0 / −17.8 pp)."),
-    ("3", "Stage 1 — cheap pair", "Always acquire bse_low + se_low. Fuse fractions by mean. Compute D = 1 − IoU(BSE mask, SE mask)."),
+    ("2", "Calibrate SE", "BSE raw. One additive SE offset from training residuals (Otsu image-only, so cross-fit = training mean; pooled zero by construction; per-specimen bias −11.3/−2.2/+13.5 pp)."),
+    ("3", "Stage 1 — cheap pair", "Always acquire bse_low + se_low (flowchart allowed BSE-low alone; kept as comparator 15.67 pp). Fuse mean; D = 1 − IoU(BSE mask, SE mask)."),
     ("4", "Decide", "If D ≤ 0.70: stop, accept. Else acquire bse_high; fuse high+SE; accept only if D_high ≤ 0.70, else ABSTAIN."),
 ]
 for i, (num, title, body) in enumerate(steps):
@@ -259,23 +259,23 @@ bullets(s, 0.85, 4.98, 11.6, 1.15, [
 footer(s)
 
 # ---------------------------------------------------------------- slide 5: results table
-s = slide(); header(s, "Frozen outer results", "Cheap detector pair is a strong metrology buy", 5)
+s = slide(); header(s, "Frozen outer results", "Most consistent positive result: cheap pair (2/3 specimens)", 5)
 data = [
-    ["Policy", "Cov.", "MAE pp", "IoU", "Wrong/all", "Wrong/acc.", "Total cost"],
-    ["Training mean", "1.00", "14.26", "—", "1.00", "1.00", "5,033,165"],
-    ["Always low BSE", "1.00", "15.67", "0.480", "0.75", "0.75", "5,033,165"],
-    ["Always high BSE", "1.00", "14.41", "0.566", "0.67", "0.67", "130,862,285"],
-    ["METRIX calibrated SE", "1.00", "10.19", "0.361", "0.67", "0.67", "10,066,330"],
-    ["METRIX pair (low+SE)", "1.00", "11.30", "0.480", "0.67", "0.67", "10,066,330"],
-    ["Equal-cost random (0–19)", "1.00", "11.27 ± 0.06", "0.487", "0.67", "0.67", "20,552,090"],
-    ["METRIX adaptive T=0.70", "0.92", "8.20", "0.521", "0.58", "0.61", "20,552,090"],
+    ["Policy", "Cov.", "All/acc MAE pp", "IoU", "Wrong/all", "Wrong/acc.", "Total cost"],
+    ["Training mean", "1.00", "14.26 / 14.26", "—", "1.00", "1.00", "5,033,165"],
+    ["Always low BSE", "1.00", "15.67 / 15.67", "0.480", "0.75", "0.75", "5,033,165"],
+    ["Always high BSE", "1.00", "14.41 / 14.41", "0.566", "0.67", "0.67", "130,862,285"],
+    ["METRIX calibrated SE", "1.00", "10.19 / 10.19", "0.361", "0.67", "0.67", "10,066,330"],
+    ["METRIX pair (low+SE)", "1.00", "11.30 / 11.30", "0.480", "0.67", "0.67", "10,066,330"],
+    ["Equal-cost random (0–19; 4 subsets)", "1.00", "11.27 / 11.27", "0.487", "0.67", "0.67", "20,552,090"],
+    ["METRIX adaptive T=0.70", "0.92", "11.32 / 8.20", "0.521", "0.58", "0.61", "20,552,090"],
 ]
 table(s, 0.6, 1.68, 7.55, 4.45, data, col_widths=[2.15, 0.65, 1.05, 0.7, 0.92, 0.95, 1.35], font_size=11.5, highlight_row=7)
-tb(s, 0.62, 6.28, 7.5, 0.65, "Key point: 11.30 pp at 7.7% of always-high cost beats fixed low/high. Adaptive reaches 8.20 pp accepted at 15.7% cost — but coverage is 0.92 and the reliability gate is weak.", size=11.5, color=AMBER)
+tb(s, 0.62, 6.22, 7.55, 0.8, "Key point: pair 11.30 pp at 7.7% of always-high cost (2/3 specimens; per specimen 12.47/8.32/13.11 — worse than BSE-low 12.72 & high 9.40 on Q980 9h AC). Adaptive all-region MAE 11.32 ≈ random 11.27; accepted 8.20 only at coverage 11/12 (pooled 8.66). Gate is weak: wrong-stop 0.61 macro / 0.636 pooled.", size=10.5, color=AMBER)
 callouts = [
-    ("27.9%", "lower MAE for the cheap pair than always-low BSE (15.67 → 11.30 pp)", TEAL),
+    ("27.9%", "lower MAE for the cheap pair than always-low BSE (15.67 → 11.30; 2/3 specimens)", TEAL),
     ("7.7%", "of always-high cost for pair fusion; adaptive uses 15.7%", TEAL),
-    ("0.61", "wrong-stop among accepted ROIs — reported, not hidden", RED),
+    ("0.61", "wrong-stop among accepted (macro); pooled 7/11 = 0.636 — reported, not hidden", RED),
 ]
 for i, (big, small, col) in enumerate(callouts):
     y = 1.68 + i * 1.55
@@ -295,7 +295,7 @@ footer(s)
 s = slide(); header(s, "Decision trace", "Where the gate earns its keep — one gross failure caught", 7)
 picture(s, OUT / "decision_trace.png", 0.65, 1.48, 12.0, 5.1)
 rect(s, 0.65, 6.62, 12.0, 0.42, fill=RGBColor(0x3A, 0x1A, 0x1A), line=RED)
-tb(s, 0.8, 6.68, 11.7, 0.32, "AsCast_Detail_Nital: low BSE 11.0% · raw SE 58.3% · calibrated SE 32.3% · high BSE 10.7% · ref 62.0% → D_low 0.925 → D_high 0.924 → ABSTAIN (avoids 40.5 pp wrong stop)", size=10.5, color=WHITE, align=PP_ALIGN.CENTER)
+tb(s, 0.8, 6.68, 11.7, 0.32, "AsCast_Detail_Nital: low BSE 11.0% · raw SE 58.3% · calibrated SE 32.3% · high BSE 10.7% · ref 62.0% → D_low 0.925 → D_high 0.924 → ABSTAIN (avoids ACCEPTING 40.55 pp error; estimate remains in all-region MAE)", size=9.5, color=WHITE, align=PP_ALIGN.CENTER)
 footer(s)
 
 # ---------------------------------------------------------------- slide 7: honest weak gate
@@ -310,9 +310,9 @@ table(s, 0.6, 1.65, 7.3, 1.9, data, col_widths=[1.3, 1.7, 0.7, 1.2, 0.7, 0.9, 0.
 bullets(s, 0.65, 3.85, 7.2, 2.9, [
     ("Q980_9h_AC: all four accepted ROIs exceed the 5 pp tolerance — accepted MAE 13.11 pp", 0),
     ("The gate accepts them because both detectors share the same systematic over-estimate", 0),
-    ("Wrong-stop remains 0.61 of accepted ROIs (0.58 of all ROIs)", 0),
-    ("Only 12 ROIs: one case moves coverage by 8.3 pp; no confidence or significance claims", 0),
-    ("This is a mixed result — a real positive pair-fusion finding plus a weak reliability gate", 0),
+    ("Wrong-stop remains 0.61 of accepted macro / 0.636 pooled (0.58 of all); matched 144 controls form a 12×12 grid: 7 lower accepted MAE mainly by abstaining the single worst ROI (1/12) — not significance", 0),
+    ("Only 12 ROIs / 3 specimens: one case moves coverage by 8.3 pp. D_low AUROC 0.875; nominal ROI-level p=0.0242/0.0485 is exploratory/unclustered; cluster-aware review is descriptive (n=3), confounded with ROI type/etchant; no-Nital 0.667; no specimen-generalizable significance", 0),
+    ("Mixed result — cheap pair is the most consistent positive finding (2/3 specimens); reliability gate is weak; upgrade added no decision value at T=0.70 only", 0),
 ], size=13.5, spacing=10)
 rect(s, 8.15, 1.65, 4.6, 5.1, fill=RGBColor(0x3A, 0x1A, 0x1A), line=RED)
 tb(s, 8.38, 1.85, 4.15, 0.4, "DO NOT OVERCLAIM", size=12, color=AMBER, bold=True)
@@ -321,7 +321,7 @@ tb(s, 8.38, 4.55, 4.15, 1.9, "The contribution is separating what extra observat
 footer(s)
 
 # ---------------------------------------------------------------- slide 8: sensitivity + budget
-s = slide(); header(s, "Sensitivity and cost controls", "The threshold plateau and what money can and cannot buy", 9)
+s = slide(); header(s, "Sensitivity and cost controls", "Threshold sensitivity, data sparsity and what money buys", 9)
 data = [
     ["T", "Cov.", "MAE pp", "Wrong/all", "Wrong/acc.", "Cost proxy"],
     ["0.50", "0.25", "2.07", "0.00", "0.00", "135,895,450"],
@@ -332,7 +332,7 @@ data = [
     ["0.95", "1.00", "11.30", "0.67", "0.67", "10,066,330"],
 ]
 table(s, 0.6, 1.65, 6.1, 2.95, data, col_widths=[1.0, 0.7, 0.9, 0.95, 0.95, 1.35], font_size=11.5, highlight_row=5)
-tb(s, 0.62, 4.75, 6.05, 1.4, "T = 0.50 escalates all 12 ROIs for 2.07 pp but accepts only 3 (coverage 0.25) at near always-high cost. T = 0.70 sits on a stable plateau 0.70–0.90; T = 0.95 reverts to plain pair fusion.", size=12, color=MUTED)
+tb(s, 0.62, 4.75, 6.05, 1.6, "T = 0.50 escalates all 12 ROIs for 2.07 pp but accepts only 3 (cov 0.25) at near always-high cost. T = 0.70–0.90 give identical decisions because no ROI has D_low between 0.684 and 0.925 (data sparsity, not robustness); T = 0.95 → plain pair. At T=0.70 only, post-hoc immediate abstention cuts cost proxy 51.02% (one bse_high view identity) with same accepted metrics; limits: wrong-stop 0.61/0.636 pooled, cov 11/12, proxy not time/dose, retrospective n≈3; escalation changes decisions at T=0.50/0.60/0.65 (T-grid).", size=9.5, color=MUTED)
 data2 = [
     ["Random k/fold", "Escalated", "MAE pp", "Cost proxy"],
     ["k = 0", "0", "11.30", "10,066,330"],
@@ -345,19 +345,19 @@ table(s, 0.6, 5.72, 6.1, 1.2, data2, col_widths=[1.5, 0.9, 0.9, 1.4], font_size=
 rect(s, 7.0, 1.65, 5.75, 5.25, fill=PANEL)
 tb(s, 7.25, 1.85, 5.2, 0.35, "WHAT THE NUMBERS SAY", size=11, color=TEAL, bold=True)
 bullets(s, 7.25, 2.3, 5.2, 4.35, [
-    ("20 random seeds at equal realized cost: MAE 11.27 ± 0.06, coverage 1.00, wrong-stop 0.67", 0),
-    ("METRIX adaptive: 8.20 pp accepted, coverage 0.92, wrong-stop 0.58 of all", 0),
-    ("Random budget sweep never reaches 8.20 pp even at always-high cost (best 10.46 pp) — fused high+SE remains biased on Q980", 0),
-    ("Spending more does not fix systematic bias; the gate's gain comes from abstaining on the one gross failure", 0),
-    ("All thresholds and seeds reported — no cherry-picking", 0),
+    ("Equal-cost random: all-region MAE 11.27 ± 0.06 (only 4 subsets in AsCast fold; exact 12-ROI enum. 11.232 ± 0.187), coverage 1.00, wrong-stop 0.67; adaptive all-region 11.32 ≈ same", 0),
+    ("METRIX adaptive: accepted 8.20 at coverage 11/12 (pooled 8.66), wrong-stop 0.58 of all / 0.61 accepted macro", 0),
+    ("Random budget sweep never reaches 8.20 pp accepted even at always-high cost (best 10.46 pp) — fused high+SE remains biased on Q980", 0),
+    ("Spending more does not fix systematic bias; adaptive accepted gain comes from abstaining on one gross ROI (144-grid: 7 lower, 1 equal, 136 worse; mainly the 1/12 worst-ROI abstention — not a significance test)", 0),
+    ("All thresholds/seeds reported; T-grid immediate abstention vs upgrade in supplement; nominal ROI-level reliability p-values exploratory/unclustered", 0),
 ], size=13, spacing=11, color=WHITE)
 footer(s)
 
 # ---------------------------------------------------------------- slide 9: reproducibility / governance
 s = slide(); header(s, "Reproducibility and governance", "Deterministic, API-key-free, and transparent about limits", 10)
 cards = [
-    ("RUN IT", "PYTHONPATH=src\nrun_v1_inner.py → run_outer.py → plot_v1_results.py\n33 tests pass (11 METRIX + 22 starter)\nNotebooks 01 (starter) and 02 (frozen results)"),
-    ("DATA SCOPE", "Standard Starter only: 48 images, 12 ROIs, 3 specimens, 1024×1024 crop\nFull 774-image dataset: read-only feasibility audit, NOT adopted, alignment UNCONFIRMED"),
+    ("RUN IT", "PYTHONPATH=src\nrun_v1_inner.py → run_outer.py → plot_v1_results.py\n50 tests pass (33 baseline + 17 supplementary)\nNotebooks 01, 02 (frozen) and 03 (supplementary, executed)"),
+    ("DATA SCOPE", "Standard Starter only: 48 images, 12 ROIs, 3 specimens, 1024×1024 crop\nExtended Dataset: HOLD / CONDITIONAL GO — not used; no download/processing"),
     ("MODEL / COST LEDGER", "Claude API/Code: 0 prompts, $0 spent, no proposal\nFree TokenRouter models only for audits/docs\nGLM 5.3 Flash audit failed after ~49 min; DeepSeek 1017 audit succeeded but hit transfer cap — recorded in AGENT-EXECUTION-LOG"),
 ]
 for i, (title, body) in enumerate(cards):
@@ -368,8 +368,8 @@ for i, (title, body) in enumerate(cards):
 rect(s, 0.62, 4.95, 12.1, 1.8, fill=RGBColor(0x3A, 0x1A, 0x1A), line=AMBER)
 tb(s, 0.85, 5.1, 11.65, 0.35, "LIMITATIONS KEPT VISIBLE", size=11, color=AMBER, bold=True)
 bullets(s, 0.85, 5.48, 11.65, 1.2, [
-    ("Tiny benchmark (3 specimens / 12 ROIs), approximate masks, single frozen run; cost is a proxy, not time or dose", 0),
-    ("Outer test previously exposed by an evaluator-only diagnostic; results are retrospective, not pristine held-out confirmation", 0),
+    ("Tiny benchmark (effective n≈3 specimens / 12 ROIs), approximate masks, single frozen run; cost proxy not time/dose; pooled micro accepted MAE 8.66 vs macro 8.20; D_low confounded with ROI type", 0),
+    ("Outer test previously exposed BEFORE design freeze; frozen outer evaluation run once; all results retrospective, not pristine held-out confirmation", 0),
 ], size=12.5, spacing=6, color=WHITE)
 footer(s)
 
@@ -380,8 +380,8 @@ bar.fill.solid(); bar.fill.fore_color.rgb = TEAL; bar.line.fill.background()
 tb(s, 0.9, 0.75, 11.5, 0.35, "OUTSTANDING CONTRIBUTION", size=12, color=TEAL, bold=True)
 tb(s, 0.9, 1.25, 11.5, 0.8, "Two findings, one honest answer", size=34, color=WHITE, bold=True)
 left_items = [
-    ("Cheap cross-detector pair works", "Adding se_low with one training-fitted offset beats fixed low/high BSE at 7.7% of always-high cost."),
-    ("Mask disagreement alone is not enough", "The gate catches the one gross outlier and abstains correctly, but misses systematic specimen bias (Q980_9h_AC)."),
+    ("Cheap cross-detector pair works (2/3 specimens)", "Adding se_low with one training offset beats fixed low/high BSE at 7.7% cost; worse than BSE alone on Q980 9h AC. Adaptive accepted 8.20 only at cov 11/12; all-region 11.32 ≈ random 11.27."),
+    ("Mask disagreement alone is not enough", "Gate abstains on one gross ROI (avoids accepting 40.55 pp error) but misses Q980 9h AC bias; wrong-stop 0.61/0.636; nominal reliability p-values exploratory/unclustered; upgrade changed no decision at T=0.70 only."),
 ]
 for i, (h, b) in enumerate(left_items):
     y = 2.35 + i * 1.7

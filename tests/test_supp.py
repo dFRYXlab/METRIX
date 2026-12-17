@@ -27,6 +27,7 @@ from reliable_sem.supp_common import (
 from reliable_sem.supp_measurement import boundary_decomposition, threshold_sensitivity_table
 from reliable_sem.supp_policy import (
     _aggregate_control,
+    run_immediate_abstain_threshold_grid,
     run_matched_controls,
     run_policy_comparison,
     run_view_effect_analysis,
@@ -38,7 +39,7 @@ from reliable_sem.supp_reliability import (
     run_reliability_analysis,
     spearman_with_mc,
 )
-from reliable_sem.v1_final import evaluate_final_decision
+from reliable_sem.v1_final import FinalConfig, FinalEvidence, decide_final, evaluate_final_decision
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +271,92 @@ def test_cluster_aware_reliability_is_descriptive_and_labels_nominal_p():
     assert c["within_specimen_two_sided_permutation"]["n_permutations"] == 36
     assert "descriptive" in c["interpretation"].lower()
     assert cluster_aware_reliability(rows) == c
+
+
+def test_immediate_abstain_threshold_grid_reads_frozen_rows_and_matches_expected(tmp_path):
+    import csv
+
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    ts_fields = ["policy", "specimen", "roi", "decision_threshold", "accepted", "requested", "error_pp", "iou", "cost_proxy", "mask_risk_low_se", "fused_low_se", "reference_fraction"]
+    ts_rows = [
+        # At T=0.70 both policies make the same accept/abstain decisions; adaptive buys high on A1/B1.
+        {"policy": "METRIX_adaptive_T0.70", "specimen": "A", "roi": "A1", "decision_threshold": "0.70", "accepted": "False", "requested": "bse_low;se_low;bse_high", "error_pp": "40.0", "iou": "0.1", "cost_proxy": "300", "mask_risk_low_se": "0.9", "fused_low_se": "0.2", "reference_fraction": "0.6"},
+        {"policy": "METRIX_adaptive_T0.70", "specimen": "A", "roi": "A2", "decision_threshold": "0.70", "accepted": "True", "requested": "bse_low;se_low", "error_pp": "5.0", "iou": "0.6", "cost_proxy": "100", "mask_risk_low_se": "0.5", "fused_low_se": "0.7", "reference_fraction": "0.65"},
+        {"policy": "METRIX_adaptive_T0.70", "specimen": "B", "roi": "B1", "decision_threshold": "0.70", "accepted": "False", "requested": "bse_low;se_low;bse_high", "error_pp": "25.0", "iou": "0.2", "cost_proxy": "300", "mask_risk_low_se": "0.85", "fused_low_se": "0.8", "reference_fraction": "0.55"},
+        {"policy": "METRIX_adaptive_T0.70", "specimen": "B", "roi": "B2", "decision_threshold": "0.70", "accepted": "True", "requested": "bse_low;se_low", "error_pp": "2.0", "iou": "0.7", "cost_proxy": "100", "mask_risk_low_se": "0.6", "fused_low_se": "0.5", "reference_fraction": "0.48"},
+    ]
+    with open(outer / "threshold_sensitivity_rows.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=ts_fields)
+        w.writeheader()
+        w.writerows(ts_rows)
+    frozen_fields = ["policy", "specimen", "roi", "iou", "cost_proxy"]
+    frozen_rows = [
+        {"policy": "METRIX_pair", "specimen": "A", "roi": "A1", "iou": "0.15", "cost_proxy": "100"},
+        {"policy": "METRIX_pair", "specimen": "A", "roi": "A2", "iou": "0.6", "cost_proxy": "100"},
+        {"policy": "METRIX_pair", "specimen": "B", "roi": "B1", "iou": "0.2", "cost_proxy": "100"},
+        {"policy": "METRIX_pair", "specimen": "B", "roi": "B2", "iou": "0.7", "cost_proxy": "100"},
+    ]
+    with open(outer / "rows.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=frozen_fields)
+        w.writeheader()
+        w.writerows(frozen_rows)
+    res = run_immediate_abstain_threshold_grid({"outer_dir": str(outer)}, output_dir=None)
+    assert len(res["threshold_grid"]) == 1
+    g = res["threshold_grid"][0]
+    assert g["decision_threshold"] == 0.70
+    assert g["adaptive_n_escalated"] == 2
+    assert g["immediate_n_accepted"] == 2 and g["adaptive_n_accepted"] == 2
+    assert g["immediate_coverage"] == pytest.approx(0.5)
+    assert g["immediate_all_region_mae_pp"] == pytest.approx(18.0)
+    assert g["immediate_accepted_mae_pp"] == pytest.approx(3.5)
+    assert g["immediate_accepted_iou"] == pytest.approx(0.65)
+    assert g["adaptive_total_cost_proxy"] == pytest.approx(800.0)
+    assert g["immediate_total_cost_proxy"] == pytest.approx(400.0)
+    assert g["cost_proxy_reduction_vs_adaptive_pct_at_same_T"] == pytest.approx(50.0)
+    assert g["n_accept_abstain_decisions_changed"] == 0
+    assert "not evidence that high-dwell imaging is never useful" in res["note"]
+
+
+def test_decide_final_branch_logic_covered():
+    def ev(low_risk, high_risk):
+        z = np.zeros((4, 4), dtype=bool)
+        return FinalEvidence(
+            roi="r", specimen="s", low_pred=0.2, se_raw=0.5, se_pred=0.3, high_pred=0.25,
+            fused_low_se=0.25, fused_high_se=0.275, mask_iou_low_se=1.0 - low_risk,
+            mask_risk_low_se=low_risk, mask_iou_high_se=1.0 - high_risk,
+            mask_risk_high_se=high_risk, low_cost=10.0, se_cost=20.0, high_cost=100.0,
+            low_mask=z, se_mask=z, high_mask=z,
+        )
+
+    # 1) low-stage agreement: stop after cheap pair, accept fused low+SE
+    d = decide_final(ev(0.70, 0.99), FinalConfig(mask_threshold=0.70))
+    assert d["accepted"] is True and d["reason"] == "accept_low_se_mask_agree"
+    assert d["requested"] == "bse_low;se_low" and d["cost_proxy"] == pytest.approx(30.0)
+    assert d["prediction_fraction"] == pytest.approx(0.25) and d["stop_stage"] == "low+se"
+
+    # 2) low-stage disagreement -> escalate -> high-stage agreement: accept fused high+SE
+    d = decide_final(ev(0.80, 0.70), FinalConfig(mask_threshold=0.70))
+    assert d["accepted"] is True and d["reason"] == "accept_high_se_mask_agree"
+    assert d["requested"] == "bse_low;se_low;bse_high" and d["cost_proxy"] == pytest.approx(130.0)
+    assert d["prediction_fraction"] == pytest.approx(0.275) and d["stop_stage"] == "high+se"
+
+    # 3) disagreement persists with abstain enabled -> abstain after high view
+    d = decide_final(ev(0.80, 0.80), FinalConfig(mask_threshold=0.70, abstain=True))
+    assert d["accepted"] is False and d["reason"] == "abstain_high_se_mask_disagree"
+    assert d["requested"] == "bse_low;se_low;bse_high" and d["cost_proxy"] == pytest.approx(130.0)
+
+    # 4) disagreement with abstain disabled -> accept after escalation with reason recorded
+    d = decide_final(ev(0.80, 0.80), FinalConfig(mask_threshold=0.70, abstain=False))
+    assert d["accepted"] is True and d["reason"] == "accept_high_se_mask_disagree"
+
+    # 5) escalation disabled -> immediate decision on stage-1 pair, no high purchase
+    d = decide_final(ev(0.80, 0.10), FinalConfig(mask_threshold=0.70, escalate=False, abstain=True))
+    assert d["accepted"] is False and d["reason"] == "abstain_low_se_mask_disagree"
+    assert d["requested"] == "bse_low;se_low" and d["cost_proxy"] == pytest.approx(30.0)
+    d = decide_final(ev(0.80, 0.10), FinalConfig(mask_threshold=0.70, escalate=False, abstain=False))
+    assert d["accepted"] is True and d["reason"] == "accept_low_se_mask_disagree"
+    assert d["requested"] == "bse_low;se_low"
 
 
 def test_spearman_mc_is_deterministic_and_bounded():

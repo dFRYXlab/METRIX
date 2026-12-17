@@ -63,6 +63,7 @@ def main():
     policy = supp_policy.run_policy_comparison(bundle, out)
     view_effects = supp_policy.run_view_effect_analysis(bundle, out)
     controls = supp_policy.run_matched_controls(bundle, out)
+    tgrid = supp_policy.run_immediate_abstain_threshold_grid(bundle, out)
 
     print("[6/7] (f) strict sequential replay audit...", flush=True)
     replay = supp_audit.run_replay_audit(bundle, out)
@@ -148,6 +149,16 @@ def main():
                 ),
             },
             "cluster_aware_reliability_D_low": reliability["cluster_aware_reliability"],
+            "immediate_abstain_threshold_grid": {
+                "scope": tgrid["scope"],
+                "note": tgrid["note"],
+                "thresholds": [r["decision_threshold"] for r in tgrid["threshold_grid"]],
+                "rows_at_T070_immediate_matches_policy_row": (
+                    next(r for r in tgrid["threshold_grid"] if abs(r["decision_threshold"] - 0.70) < 1e-9)["immediate_accepted_mae_pp"]
+                    == immediate_macro["accepted_mae_pp"]
+                ),
+                "rows": tgrid["threshold_grid"],
+            },
         },
         "outputs": sorted(
             p.name for p in out.iterdir() if p.is_file()
@@ -183,6 +194,7 @@ def main():
                     "frozen_seeded_equal_cost_reference_seeds_0_19",
                 )
             },
+            "immediate_abstain_threshold_grid": tgrid,
             "replay_audit": {k: v for k, v in replay.items() if k != "trace_rows"},
             "provenance_audit": {k: v for k, v in provenance.items() if k != "provenance_table"},
             "provenance_table": provenance["provenance_table"],
