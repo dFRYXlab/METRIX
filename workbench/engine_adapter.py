@@ -92,8 +92,9 @@ ENGINE_VERSION_LABEL = (
     f"(policy {POLICY_NAME}, method {METHOD_NAME}, T = 0.70)"
 )
 
-DEFAULT_DATA_DIR = Path(r"G:\michack3-work\data\processed")
-CACHE_PATH = WORKBENCH_DIR / ".cache" / "fold_models_v1.pkl"
+DEFAULT_DATA_DIR = REPO_ROOT / "data" / "processed"
+CACHE_DIR = Path(os.environ["METRIX_CACHE_DIR"]) if os.environ.get("METRIX_CACHE_DIR") else (WORKBENCH_DIR / ".cache")
+CACHE_PATH = CACHE_DIR / "fold_models_v1.pkl"
 
 # Views the frozen policy can ever request.  ``se_high`` exists in the processed index
 # but is NOT part of frozen v1 and is deliberately excluded from every workbench path.

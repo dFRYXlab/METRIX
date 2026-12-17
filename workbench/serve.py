@@ -418,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="METRIX Workbench local server (offline; no API keys).")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--data-dir", default=None, help="Processed data dir (default: env METRIX_DATA_DIR or G:\\michack3-work\\data\\processed)")
+    parser.add_argument("--data-dir", default=None, help="Processed data dir (default: env METRIX_DATA_DIR or <repo>/data/processed)")
     parser.add_argument("--results-dir", default=None, help="Frozen results dir (default: env METRIX_RESULTS_DIR or <clone>/results)")
     parser.add_argument("--no-cache", action="store_true", help="Do not read/write workbench/.cache fold-model cache")
     parser.add_argument("--refit", action="store_true", help="Ignore cache and refit all three fold models with fit_final_v1")
