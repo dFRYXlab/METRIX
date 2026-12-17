@@ -82,5 +82,13 @@
 
 ## 8. Clean-clone verification (pushed origin)
 
-- Local closure evidence above is from working tree `G:\michack3-work` before push.
-- Pushed-origin clean-clone verification result will be appended here after commit/push: clone `https://github.com/dFRYXlab/METRIX.git` branch `main` into `C:\Users\worap\AppData\Local\Temp\opencode\metrix-verify-s01b`, verify commit SHA, frozen 16 SHA256, full pytest, package ZIP SHA/manifest/entries, and notebook 03 if feasible. See final addendum below and `G:\michack-overview\STATUS-S01.md`.
+- Fresh clone: `git clone https://github.com/dFRYXlab/METRIX.git C:\Users\worap\AppData\Local\Temp\opencode\metrix-verify-s01b`.
+- Verified commit at closure commit: **`668611d05abcde8b72bfeab94d94b5f6158d27c6`** (`668611d`, branch `main`; parents `db6ba37` closure S01b, `b0752f7` cluster-aware reliability; origin `https://github.com/dFRYXlab/METRIX.git`).
+- **Frozen v1:** 16/16 frozen files in the clone match `results/supplementary/frozen-sha256-after.txt`; no frozen file modified in working repo (`git status` clean).
+- **Full pytest in clean clone:** `python -X utf8 -m pytest tests -q` with `PYTHONPATH='src;C:\michack3-work\.tools'` (pytest harness from untracked local `.tools`; no heavy installs) → **exit 0, `50 passed, 1 warning in 34.53s`** (39.04 s wall; same third-party `anyio` deprecation warning only).
+- **Package in clean clone:** ZIP `deliverables/METRIX-Figure-Source-Package.zip` = **71,049,774 bytes (71.05 MB), SHA256 `43de50d67b89bc292d2c7226047c6bb3f178094c9f47ff19231375e596c32d1c`**; **303 ZIP entries, testzip None**; package directory **303 files**, `FIGURE-MANIFEST.csv` **303 rows**, **0 missing, 0 unlisted**; `SHA256SUMS.txt` **302 entries, 0 mismatches** (`.gitattributes` `eol=crlf` keeps package text bytes stable in checkout).
+- **Notebook 03 in clean clone:** `python -X utf8 scripts\run_notebook_03.py` with a directory junction `data\processed` → local `G:\michack3-work\data\processed` (starter processed data are not tracked in Git; read-only use) → **exit 0, 108.2 s, 11 code cells, 11 output blocks, errors=0**; real outputs include cluster-aware reliability and immediate-abstain T-grid. (Running the harness rewrites the clone's notebook file only; the clone is a disposable verification copy and the push commit remains unchanged.)
+- **Public repository check:** GitHub API `https://api.github.com/repos/dFRYXlab/METRIX` returned HTTP 200, `private=false`, `default_branch=main`; `git ls-remote` `refs/heads/main` = `668611d05abcde8b72bfeab94d94b5f6158d27c6`. Starter/organizer repository was never pushed.
+
+### Final addendum
+- This clean-clone evidence refers to code/package commit `668611d`. A final docs-only addendum commit updates this report section and `G:\michack-overview\STATUS-S01.md`; final `main` SHA is recorded in `STATUS-S01.md` and the final report. No frozen results, package bytes, source code, tests, notebook or rendered PDFs/PPTX were changed by the addendum.
