@@ -224,9 +224,9 @@ y = header_top - header_h - 11
 gap = 8
 cw = (CW - 2 * gap) / 3
 cards = [
-    ("27.9%", "lower MAE than always-low BSE", "15.67 → 11.30 pp at 7.7% cost", TEAL),
-    ("8.20 pp", "frozen adaptive accepted MAE", "coverage 0.92 · 15.7% of always-high cost", TEAL),
-    ("0.61", "wrong-stop among accepted ROIs", "honest weak-gate result, not hidden", RED),
+    ("27.9%", "lower MAE than always-low BSE (2/3 specimens)", "15.67 → 11.30 pp at 7.7% cost; worse on Q980 9h AC", TEAL),
+    ("8.20 pp", "adaptive accepted MAE at coverage 11/12", "all-region 11.32 ≈ pair/random 11.27; pooled 8.66", TEAL),
+    ("0.61", "wrong-stop among accepted (macro)", "pooled 7/11 = 0.636; honest weak gate", RED),
 ]
 card_h = 43
 for i, (big, l1, l2, col) in enumerate(cards):
@@ -295,15 +295,15 @@ y -= 2
 # 03 Results
 y = section(c, 3, "Frozen outer results — 3 specimen-held-out folds, 12 ROIs, tolerance 5 pp", y)
 data = [
-    ["Policy", "Cov.", "Accepted MAE (pp)", "IoU", "Wrong/all", "Wrong/acc.", "Total cost proxy"],
-    ["Training mean (control)", "1.00", "14.26", "—", "1.00", "1.00", "5,033,165"],
-    ["Always low BSE", "1.00", "15.67", "0.480", "0.75", "0.75", "5,033,165"],
-    ["Always high BSE", "1.00", "14.41", "0.566", "0.67", "0.67", "130,862,285"],
-    ["METRIX calibrated SE alone", "1.00", "10.19", "0.361", "0.67", "0.67", "10,066,330"],
-    ["METRIX pair (bse_low + se_low, fused)", "1.00", "11.30", "0.480", "0.67", "0.67", "10,066,330"],
-    ["METRIX high pair (all three views, fused)", "1.00", "10.46", "0.566", "0.67", "0.67", "135,895,450"],
-    ["Equal-cost random escalation (seeds 0–19)", "1.00", "11.27 ± 0.06", "0.487", "0.67", "0.67", "20,552,090"],
-    ["METRIX adaptive (T = 0.70, frozen primary)", "0.92", "8.20", "0.521", "0.58", "0.61", "20,552,090"],
+    ["Policy", "Cov.", "All/acc MAE (pp)", "IoU", "Wrong/all", "Wrong/acc.", "Total cost proxy"],
+    ["Training mean (control)", "1.00", "14.26 / 14.26", "—", "1.00", "1.00", "5,033,165"],
+    ["Always low BSE", "1.00", "15.67 / 15.67", "0.480", "0.75", "0.75", "5,033,165"],
+    ["Always high BSE", "1.00", "14.41 / 14.41", "0.566", "0.67", "0.67", "130,862,285"],
+    ["METRIX calibrated SE alone", "1.00", "10.19 / 10.19", "0.361", "0.67", "0.67", "10,066,330"],
+    ["METRIX pair (bse_low + se_low, fused)", "1.00", "11.30 / 11.30", "0.480", "0.67", "0.67", "10,066,330"],
+    ["METRIX high pair (all three views, fused)", "1.00", "10.46 / 10.46", "0.566", "0.67", "0.67", "135,895,450"],
+    ["Equal-cost random (0–19; 4 subsets)", "1.00", "11.27 / 11.27", "0.487", "0.67", "0.67", "20,552,090"],
+    ["METRIX adaptive (T = 0.70, frozen primary)", "0.92", "11.32 / 8.20", "0.521", "0.58", "0.61", "20,552,090"],
 ]
 col_w = [167, 38, 76, 40, 52, 58, 96]
 assert sum(col_w) == 527
@@ -315,14 +315,14 @@ y -= len(data) * 15.0 + 8
 
 col_gap = 10
 col_w2 = (CW - col_gap) / 2
-pos_body = "Adding the cheap complementary se_low view plus one training-fitted offset is far more cost-effective than escalating to high-dwell BSE: pair fusion reaches 11.30 pp at 7.7% of always-high cost, beating always-low (15.67 pp) and always-high (14.41 pp). At equal realized cost, adaptive METRIX lowers accepted MAE to 8.20 pp and wrong-stop-of-all to 0.58 versus 11.27 pp and 0.67 for equal-cost random, which accepts all 12 ROIs."
-weak_body = "The mask-disagreement gate is not a solved reliability model. It triggers on exactly one ROI — AsCast_Detail_Nital (D_low = 0.925) — and correctly abstains after high-dwell confirmation (D_high = 0.924), avoiding a gross ~40 pp error. But it accepts all four Q980_9h_AC ROIs although every one exceeds 5 pp (accepted MAE 13.11 pp on that specimen); specimen-level systematic bias is invisible to mask disagreement. Wrong-stop remains 0.61 of accepted ROIs; with 12 ROIs one case moves coverage by 8.3 pp."
+pos_body = "Most consistent positive result (improves 2 of 3 held-out specimens): cheap se_low + one training-fitted offset reaches 11.30 pp at 7.7% of always-high cost vs always-low 15.67 and always-high 14.41; per specimen pair 12.47/8.32/13.11, and on Q980_9h_AC worse than BSE-low 12.72 and BSE-high 9.40. At equal cost proxy, adaptive all-region MAE 11.32 ≈ random 11.27; accepted 8.20 is at coverage 11/12 (macro; pooled 8.66). Among 144 matched cost+coverage grid points (12×12, not independent), 7 have lower accepted MAE — mainly abstaining the single worst ROI (1/12) — not a significance test."
+weak_body = "The mask-disagreement gate is not a solved reliability model. It triggers on one ROI (AsCast_Detail_Nital, D_low=0.925) and abstains after high dwell; abstention avoids accepting the 40.55 pp error but leaves it in all-region MAE. It accepts all four Q980_9h_AC ROIs despite >5 pp; wrong-stop 0.61 accepted macro (pooled 7/11=0.636). D_low AUROC 0.875; nominal ROI-level p=0.0242/0.0485 is exploratory/unclustered; cluster-aware descriptives (effective n=3 specimens, confounded with ROI type/etchant; no-Nital 0.667) are fragile — no specimen-generalizable significance."
 h1 = card(c, ML, y, col_w2, "WHAT IS GENUINELY POSITIVE", pos_body, accent=TEAL, bg=TEAL_BG, title_size=8.4, body_size=8.05, body_leading=10.1, pad=7.5)
 h2 = card(c, ML + col_w2 + col_gap, y, col_w2, "WHAT IS HONESTLY WEAK", weak_body, accent=RED, bg=RED_BG, title_size=8.4, body_size=8.05, body_leading=10.1, pad=7.5)
 y -= max(h1, h2) + 9
 
 # discipline + exposure box
-disc = "Selection discipline and honesty. Two earlier candidate families (fitted thresholds and ridge risk heads) were rejected on training-only inner validation because they overfit tiny folds; inner mask-gate AUROC was only ≈0.69, kept as an explicit caveat. T = 0.70 was fixed before the single outer run. However, an earlier evaluator-only diagnostic (scripts/diagnose_views.py) printed held-out predictions and labels for all 12 ROIs, so the outer test is NOT pristine; treat the table as retrospective validation, not pristine held-out confirmation."
+disc = "Selection discipline and honesty. Fitted-threshold and ridge risk-head candidates were rejected on training-only inner validation; inner mask-gate AUROC was only ≈0.69. The design was frozen on training-only inner validation AFTER an earlier evaluator-only diagnostic (scripts/diagnose_views.py) printed held-out predictions/labels for all 12 ROIs; the frozen outer evaluation was then run once. The outer test is NOT pristine; all numbers are retrospective. Code note: frozen FinalV1Model.evidence pre-reads bse_high (outcomes unaffected; sequential access proven by poisoned-label replay/workbench); v1 always buys SE-low (BSE-low-only is a comparator, a disclosed deviation from the flowchart)."
 box_lines = wrap(c, disc, "SegoeUI", 8.0, CW - 24)
 bh = 14 + len(box_lines) * 10.2
 assert y - bh > 40, f"page 1 overflow: y={y}, bh={bh}"
@@ -387,13 +387,13 @@ rw = CW - trace_w - 12
 ry = y
 ry = para(
     c,
-    "The gate earns its keep here: low BSE and SE disagree strongly (D = 0.925). METRIX buys high-dwell BSE, the detectors still disagree (D_high = 0.924), and the fused estimate (21.5%) is withheld, avoiding a 40.5 pp accepted error. At equal cost, random escalation achieves 11.27 pp MAE and accepts all 12 ROIs.",
+    "The gate abstains here: low BSE and SE disagree strongly (D=0.925), METRIX buys high-dwell BSE, detectors still disagree (D_high=0.924), and the fused estimate (21.5%) is not accepted — reported error 40.55 pp remains in all-region MAE. At equal cost proxy, adaptive all-region MAE 11.32 ≈ random 11.27; the 8.20 accepted error is at coverage 11/12.",
     rx, ry, rw, size=8.0, leading=10.0,
 )
 ry -= 5
 ry = para(
     c,
-    "The same trace shows the weakness: the gate accepts all four Q980_9h_AC ROIs although every one exceeds 5 pp, because both detectors share the same systematic bias. Adaptive per specimen: AsCast cov 0.75, MAE 3.17 pp; Q980_0h_WC 1.00, 8.32 pp; Q980_9h_AC 1.00, 13.11 pp. Full trace and figures: docs/METRIX-v1-results.md and results/v1_outer/.",
+    "Weakness: the gate accepts all four Q980_9h_AC ROIs although every one exceeds 5 pp (shared systematic bias). Adaptive per specimen all-region/accepted: AsCast 12.51/3.17 (cov 0.75); Q980_0h_WC 8.32/8.32; Q980_9h_AC 13.11/13.11. Pair per specimen 12.47/8.32/13.11 — worse than BSE-low 12.72 and BSE-high 9.40 on Q980_9h_AC. Full trace: docs/METRIX-v1-results.md.",
     rx, ry, rw, size=8.0, leading=10.0,
 )
 y = min(y - trace_h, ry) - 10
@@ -428,7 +428,7 @@ by = table(c, budget, bw, bx, y, align=["l", "r", "r", "r"], row_h=14.0, font_si
 y -= max(len(sens), len(budget)) * 14.0 + 5
 y = para(
     c,
-    "T = 0.50 escalates all 12 ROIs for 2.07 pp but accepts only 3 (coverage 0.25) at near always-high cost; 0.70 sits on a stable plateau 0.70–0.90; 0.95 reverts to plain pair fusion. The random budget sweep (20 seeds per k, equal incremental cost) never reaches 8.20 pp even at always-high cost (best 10.46 pp). Full sweep: docs/METRIX-v1-results.md.",
+    "T=0.50: all 12 escalate, cov 0.25; T=0.70–0.90 decisions identical because no ROI has D_low in 0.684–0.925 (data sparsity, not robustness); T=0.95 reverts to pair. At T=0.70 only, post-hoc immediate abstention cuts cost proxy 51.02% (one bse_high view identity) with same accepted metrics; decisions differ at T=0.50/0.60/0.65 (T-grid). Random sweep never reaches 8.20 (best 10.46).",
     ML, y, CW, size=7.9, leading=10.0, color=INK,
 )
 y -= 9
@@ -439,12 +439,12 @@ left_items = [
     "Tiny benchmark: 3 specimens, 12 ROIs, approximate annotations, single frozen run; no significance claims.",
     "Cost proxy = dwell_s × 10⁶ × pixels over distinct requested views on the 1024×1024 crop; not time or electron dose.",
     "Mixed result: strong cheap-pair finding + weak gate with high wrong-stop; not a calibrated uncertainty method.",
-    "Outer-test exposure: diagnostic previously printed all 12 held-out predictions/labels; retrospective validation only.",
+    "Exposure preceded design freeze (diagnostic printed all 12 outer predictions/labels); frozen outer run once; all retrospective. 144 matched controls are a 12×12 grid, not independent draws: 7 lower accepted MAE mainly abstaining worst ROI (1/12), not significance. Effective n≈3 specimens; D_low confounded with ROI type; macro primary (pooled 8.66 / wrong-accepted 0.636).",
 ]
 right_items = [
     "Standard Starter only: 48 starter images + 12 shared masks, HCCI CC BY 4.0, DOI 10.5281/zenodo.21931379; no pre-hackathon METRIX work claimed.",
     "Claude API/Code: 0 prompts, $0 spend; pipeline deterministic and API-key-free. Free TokenRouter models only for read-only audits/docs; failures and transfer-cap breach in docs/AGENT-EXECUTION-LOG.md.",
-    "Full 774-image dataset read-only feasibility only: Extended Track NOT adopted; alignment UNCONFIRMED; no extended images trained/tuned/extracted.",
+    "Extended Dataset: HOLD / CONDITIONAL GO — not used; no download/extraction/processing/training/tuning.",
 ]
 lcw = (CW - 10) / 2
 # Draw two manual boxes with bullets
@@ -512,7 +512,7 @@ rx2 = ML + code_w + 11
 rw2 = CW - code_w - 11
 ry2 = para(
     c,
-    "Tests: 33 passed (11 METRIX + 22 starter). Notebooks 01_getting_started (starter walkthrough) and 02_METRIX_v1_results (read-only frozen results) are in the repo; Colab links in README. Frozen artifacts under results/v1_outer and results/v1_inner are included for transparency. Data download: python scripts/download_data.py (HTTP Range, only the 48 starter images, ~290 MiB).",
+    "Tests: 50 passed (33 baseline + 17 supplementary). Notebooks 01_getting_started, 02_METRIX_v1_results, and 03_METRIX_supplementary (executed) are in the repo; Colab links in README. Frozen artifacts under results/v1_outer and results/v1_inner are included for transparency. Data download: python scripts/download_data.py (HTTP Range, only the 48 starter images, ~290 MiB).",
     rx2, y, rw2, size=7.7, leading=9.7,
 )
 y = min(y - ch, ry2) - 9

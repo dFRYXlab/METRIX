@@ -170,6 +170,113 @@ def run_policy_comparison(evidence_bundle, output_dir=None, tolerance_pp=DEFAULT
 # ---------------------------------------------------------------------------
 # (c) Per-ROI view-level detector / dwell effects
 # ---------------------------------------------------------------------------
+def run_immediate_abstain_threshold_grid(evidence_bundle, output_dir=None, tolerance_pp=DEFAULT_TOLERANCE_PP):
+    """Supplementary T-grid (0.50-0.95): frozen adaptive upgrade vs post-hoc
+    immediate abstention without buying high-dwell BSE.
+
+    Reads only frozen outer artifacts (threshold_sensitivity_rows.csv and
+    rows.csv); no refit, no re-selection.  At each threshold T the immediate
+    comparator accepts the stage-1 pair if D_low <= T and abstains otherwise
+    (reported estimate = stage-1 fused pair; cost = low+SE pair).  The frozen
+    adaptive rows at T include escalation and stage-2 estimates exactly as
+    recorded.  Explicitly scoped post-hoc/retrospective; at T=0.70 the two
+    policies differ only by the one unneeded high-dwell view on the abstained
+    ROI (same decisions), while at some other thresholds decisions change.
+    """
+    outer = Path(evidence_bundle["outer_dir"])
+    ts_rows = read_csv(outer / "threshold_sensitivity_rows.csv")
+    frozen_rows = read_csv(outer / "rows.csv")
+    pair_by_roi = {r["roi"]: r for r in frozen_rows if r["policy"] == "METRIX_pair"}
+    thresholds = sorted({float(r["decision_threshold"]) for r in ts_rows})
+    rows = []
+    for T in thresholds:
+        tr = [r for r in ts_rows if abs(float(r["decision_threshold"]) - T) <= 1e-9]
+        adaptive_rows = []
+        immediate_rows = []
+        n_escalated = 0
+        n_changed = 0
+        changed_rois = []
+        for r in tr:
+            roi = r["roi"]
+            acc_a = r["accepted"] == "True"
+            if "bse_high" in r["requested"]:
+                n_escalated += 1
+            adaptive_rows.append(
+                {
+                    "specimen": r["specimen"],
+                    "accepted": acc_a,
+                    "error_pp": float(r["error_pp"]),
+                    "iou": float(r["iou"]) if r["iou"] not in ("", None) else None,
+                    "cost_proxy": float(r["cost_proxy"]),
+                }
+            )
+            d_low = float(r["mask_risk_low_se"])
+            acc_i = d_low <= T + 1e-12
+            err_i = 100.0 * abs(float(r["fused_low_se"]) - float(r["reference_fraction"]))
+            pr = pair_by_roi[roi]
+            iou_i = float(pr["iou"]) if acc_i and pr["iou"] not in ("", None) else None
+            immediate_rows.append(
+                {
+                    "specimen": r["specimen"],
+                    "accepted": acc_i,
+                    "error_pp": err_i,
+                    "iou": iou_i,
+                    "cost_proxy": float(pr["cost_proxy"]),
+                }
+            )
+            if acc_a != acc_i:
+                n_changed += 1
+                changed_rois.append(roi)
+        a = aggregate_policy_rows(adaptive_rows, tolerance_pp=tolerance_pp)
+        i = aggregate_policy_rows(immediate_rows, tolerance_pp=tolerance_pp)
+        saving = 100.0 * (a["total_cost_proxy"] - i["total_cost_proxy"]) / a["total_cost_proxy"]
+        rows.append(
+            {
+                "decision_threshold": T,
+                "adaptive_n_accepted": sum(1 for r in adaptive_rows if r["accepted"]),
+                "adaptive_coverage": a["coverage"],
+                "adaptive_all_region_mae_pp": a["all_region_mae_pp"],
+                "adaptive_accepted_mae_pp": a["accepted_mae_pp"],
+                "adaptive_accepted_iou": a["accepted_iou"],
+                "adaptive_wrong_stop_fraction_of_all": a["wrong_stop_fraction_of_all"],
+                "adaptive_wrong_stop_fraction_of_accepted": a["wrong_stop_fraction_of_accepted"],
+                "adaptive_total_cost_proxy": a["total_cost_proxy"],
+                "adaptive_n_escalated": n_escalated,
+                "immediate_n_accepted": sum(1 for r in immediate_rows if r["accepted"]),
+                "immediate_coverage": i["coverage"],
+                "immediate_all_region_mae_pp": i["all_region_mae_pp"],
+                "immediate_accepted_mae_pp": i["accepted_mae_pp"],
+                "immediate_accepted_iou": i["accepted_iou"],
+                "immediate_wrong_stop_fraction_of_all": i["wrong_stop_fraction_of_all"],
+                "immediate_wrong_stop_fraction_of_accepted": i["wrong_stop_fraction_of_accepted"],
+                "immediate_total_cost_proxy": i["total_cost_proxy"],
+                "n_accept_abstain_decisions_changed": n_changed,
+                "changed_rois": ";".join(changed_rois),
+                "cost_proxy_reduction_vs_adaptive_pct_at_same_T": saving,
+            }
+        )
+    result = {
+        "supp_version": SUPP_VERSION,
+        "outer_exposure_note": OUTER_EXPOSURE_NOTE,
+        "scope": (
+            "Post-hoc/retrospective supplementary threshold-grid comparison on frozen outer artifacts; "
+            "not frozen v1, not a threshold re-selection. Immediate comparator uses stage-1 pair estimate; "
+            "frozen adaptive rows at each T are reported as recorded."
+        ),
+        "note": (
+            "At T=0.70 decisions are identical between frozen adaptive upgrade and immediate abstention; "
+            "escalation changes accept/abstain decisions at other thresholds (see n_accept_abstain_decisions_changed). "
+            "The 51.02% cost-proxy reduction at T=0.70 is the identity of one bse_high view on one escalated ROI; "
+            "it is not evidence that high-dwell imaging is never useful. Cost proxy = dwell_s*1e6*pixel_count, "
+            "not real acquisition time or electron dose; effective n ~ 3 specimens (12 ROIs)."
+        ),
+        "threshold_grid": rows,
+    }
+    if output_dir is not None:
+        write_csv(Path(output_dir) / "d_immediate_abstain_tgrid.csv", rows)
+    return result
+
+
 def run_view_effect_analysis(evidence_bundle, output_dir=None, tolerance_pp=DEFAULT_TOLERANCE_PP):
     rows = []
     for rec in evidence_bundle["records"]:

@@ -29,10 +29,11 @@ from scipy.ndimage import binary_dilation, binary_erosion
 
 VERSION = "METRIX-figure-source-package-1.0"
 DISCLOSURE = (
-    "Supplementary/post-hoc and retrospective: outer test previously exposed "
-    "(scripts/diagnose_views.py printed evaluator-only outer predictions/labels for all 12 ROIs). "
-    "METRIX v1 frozen results remain immutable; Standard Starter data only (3 specimens, 12 ROIs, "
-    "48 starter images, 1024x1024 crops); Extended Dataset not used."
+    "Supplementary/post-hoc and retrospective: outer predictions/labels were exposed by an earlier "
+    "evaluator-only diagnostic (scripts/diagnose_views.py) before the design was frozen on training-only "
+    "inner validation; the frozen outer evaluation was then run once. METRIX v1 frozen results remain "
+    "immutable; Standard Starter data only (3 specimens, 12 ROIs, 48 starter images, 1024x1024 crops); "
+    "Extended Dataset HOLD / CONDITIONAL GO, not used."
 )
 VIEWS = ("bse_low", "se_low", "bse_high", "se_high")
 
@@ -353,6 +354,7 @@ def build_manifest(root: Path, pkg: Path, bundle, image_counts, extra_files):
         ("fig_error_cost_coverage__random_budget_k_summary.csv", "error-cost-coverage random budget sweep (per k mean)", "k, n_seeds, mean cost, mean/sd macro MAE, mean wrong-stop, mean escalated", "pp / cost proxy", "mean/sd(ddof=1) over 20 seeds per k", "mean over seeds of per-seed 12-ROI metrics", "5 k-levels x 20 seeds", "none"),
         ("fig_error_cost_coverage__random_equal_cost_summary.csv", "equal-cost random comparator summary", "metric, mean, sd, min, max, n_seeds", "mixed per metric", "derived from frozen summary.json random_equal_cost_seed_summary", "mean/sd(ddof=1)/min/max over 20 seeds", "20 seeds x 12 ROIs", "none"),
         ("fig_error_cost_coverage__starter_controls.csv", "starter Otsu controls", "policy, coverage, mae_pp, iou, wrong-stop, cost_proxy_per_roi, cost_proxy_x12", "pp / fraction / unitless / cost proxy", "from results/public_otsu/summary.json; cost_x12 = 12*cost_proxy", "starter specimen macro-average; cost at 12 ROIs", "12 ROIs", "starter quality_gate_abstain has coverage 0.33; off-scale in v2 main panel"),
+        ("fig_decision_trace_examples__adaptive_rows.csv", "decision trace examples (adaptive rows)", "roi, specimen, prediction, reference, error_pp, iou, accepted, wrong_stop, reason, requested, cost_proxy, risk_at_stop_pp, reliability_score, stop_stage, low_pred, se_raw, se_pred, high_pred, fused_low_se, fused_high_se, mask_iou_low_se, mask_risk_low_se, mask_iou_high_se, mask_risk_high_se", "fraction / pp / unitless / cost proxy", "derived from raw/frozen_v1_outer/rows.csv policy=METRIX_adaptive, full precision (same rows as fig_decision_trace__per_roi.csv)", "per ROI (no averaging)", "12 ROIs", "none"),
         ("fig_decision_trace__per_roi.csv", "decision trace per ROI (adaptive)", "roi, specimen, prediction, reference, error_pp, iou, accepted, wrong_stop, reason, requested, cost_proxy, risk_at_stop_pp, reliability_score, low/se/high predictions, fused fractions, mask IoUs/risks", "fraction / pp / unitless / cost proxy", "derived from raw/frozen_v1_outer/rows.csv policy=METRIX_adaptive, full precision", "per ROI (no averaging)", "12 ROIs", "none"),
         ("fig_risk_coverage__threshold_curve.csv", "risk-coverage threshold curve", "same as threshold curve", "pp / fraction / cost proxy", "budget_sweep adaptive_threshold rows", "specimen macro-average", "10 thresholds x 12 ROIs", "none"),
         ("fig_risk_coverage__per_roi_by_threshold.csv", "risk-coverage per-ROI by threshold", "policy, roi, specimen, prediction_fraction, reference_fraction, error_pp, accepted, cost_proxy, decision_threshold", "fraction / pp / cost proxy", "derived from thawed threshold_sensitivity_rows.csv (frozen read-only source)", "per ROI", "10 thresholds x 12 ROIs", "none"),
@@ -401,6 +403,32 @@ def build_manifest(root: Path, pkg: Path, bundle, image_counts, extra_files):
 
     for f in extra_files:
         add("package documentation / script", f, "scripts/supp_build_figure_package.py (copy)", "-", "-", "-", "-", "-", "-", VERSION, "")
+
+    # Guarantee zero unlisted on-disk/ZIP files: any file not covered by an
+    # explicit row above gets a descriptive fallback manifest row.
+    listed = {r["file"] for r in rows}
+    for path in sorted(p for p in pkg.rglob("*") if p.is_file()):
+        rel = path.relative_to(pkg).as_posix()
+        if rel in listed:
+            continue
+        if rel == "raw/frozen_sha256.txt":
+            add(
+                "raw numerical integrity record: frozen SHA256 checksums",
+                rel, "scripts/supp_build_figure_package.py (copy of results/supplementary/frozen-sha256-after.txt)",
+                "SHA256 hex digest + file path for 16 frozen files (results/v1_outer 12 + results/v1_inner 4)",
+                "hex digest (unitless)", "SHA256 of each frozen file (read-only, unchanged before/after supplementary run)",
+                "one line per frozen file", "16 frozen files", "none",
+                "METRIX-v1-frozen (commit 07f8d9d)", "proves frozen results were not modified",
+            )
+        else:
+            add(
+                "package file", rel, "scripts/supp_build_figure_package.py",
+                "see DATA-DICTIONARY.md", "as stated in DATA-DICTIONARY.md",
+                "copied or generated deterministically by the package builder",
+                "as stated in DATA-DICTIONARY.md", "see DATA-DICTIONARY.md", "none",
+                VERSION, "fallback manifest entry ensuring every package file is listed",
+            )
+        listed.add(rel)
 
     manifest_fields = [
         "figure_or_panel", "file", "source_script", "source_columns", "units",
@@ -503,7 +531,7 @@ Common: n=12 outer ROIs (3 specimens x 4 ROIs), tolerance 5 pp, units pp unless 
 ### `a_calibration_diagnostics.json`
 `per_fold_offset_estimation`: `offset_pp_recomputed` (mean training cross-fit residual reference-raw_SE), `offset_se_pp` = residual_sd/sqrt(8), normal-approx interval, `residuals_by_training_specimen_mean_pp`, `training_records` (8 per fold). Pooled signed SE bias raw vs calibrated, per-specimen mean signed errors. Pooled calibrated SE bias is exactly 0.0 because fold offsets are training means and the 3 held-out specimens average those training means by construction; per-specimen residual bias remains.
 
-### `a_region_error_decomposition.csv` (192 rows = 12 ROIs x 4 views x 4? actually 12 x 4 views x 4 band? 48 rows) and `a_error_decomposition_summary.csv` (4 views)
+### `a_region_error_decomposition.csv` (48 rows = 12 ROIs x 4 views) and `a_error_decomposition_summary.csv` (4 views)
 Per ROI x view: `reference_px`, `prediction_fraction`, `signed_error_pp`, `abs_error_pp`, `iou`, `xor_error_px`, `fp_total_px`, `fn_total_px`, `interior_fn_px`, `exterior_fp_px`, `boundary_band_fp_px`, `boundary_band_fn_px`, `boundary_band_error_px`, `share_*_of_error` (XOR partition sums to 1 when error>0), `signed_contribution_*_pp` (sum to signed_error_pp), `within_5pp`, `band_px=2`, `boundary_band_share_of_image`, `boundary_band_share_of_reference`. Summary: mean pp metrics, specimen-macro shares, mean signed contributions.
 
 ### `a_threshold_sensitivity.csv` / `_summary.csv`
@@ -516,7 +544,10 @@ Per ROI: raw 4-view min/max/range_pp/sd_pp (raw bse_low, se_low, bse_high, se_hi
 All per-ROI predictions, signed biases, abs errors, `D_low = mask_risk_low_se`, `D_high = mask_risk_high_se`, mask IoUs, `abs_se_cal_minus_low_pp`, `abs_se_cal_minus_high_pp`, `raw_view_range_pp`, `threshold_spread_*_pp`, `adaptive_*`, and boolean `error_*_gt_5pp` flags.
 
 ### `b_reliability_associations.csv` (46 rows)
-`prediction_family`, `score`, `score_column`, `availability` (online / after high acquisition / NOT online / evaluation-only), `target = abs_error_gt_5pp`, `n`, `n_positive`, `n_negative`, `auroc` (higher score = higher predicted risk; rank-based, ties 0.5), `exact_perm_p_greater` (one-sided), `exact_perm_p_two_sided` (|AUROC-0.5|), `n_permutations = C(n,n_pos)` (495 for 8/4), `spearman_rho_score_vs_abs_error`, `spearman_p_asymptotic` (scipy t-approx), `spearman_p_perm_mc` (20,000-draw MC permutation, seed 20261217), `auroc_excl_nital_outlier` (excludes AsCast_Detail_Nital), `auroc_excl_all_nital_rois` (n=6), `auroc_loso_min/max` (leave-one-specimen-out over 3 folds of 8 ROIs), `auroc_loso_by_held_out_specimen`.
+`prediction_family`, `score`, `score_column`, `availability` (online / after high acquisition / NOT online / evaluation-only), `target = abs_error_gt_5pp`, `n`, `n_positive`, `n_negative`, `auroc` (higher score = higher predicted risk; rank-based, ties 0.5), `exact_perm_p_greater` (one-sided), `exact_perm_p_two_sided` (|AUROC-0.5|), `n_permutations = C(n,n_pos)` (495 for 8/4) — **these nominal ROI-level permutation p-values are exploratory/unclustered only**: they treat the 12 ROIs as exchangeable and ignore clustering within 3 specimens, so they cannot support specimen-generalizable significance claims; see `h_cluster_aware_reliability.json` for the descriptive cluster-aware review — `spearman_rho_score_vs_abs_error`, `spearman_p_asymptotic` (scipy t-approx), `spearman_p_perm_mc` (20,000-draw MC permutation, seed 20261217), `auroc_excl_nital_outlier` (excludes AsCast_Detail_Nital), `auroc_excl_all_nital_rois` (n=6), `auroc_loso_min/max` (leave-one-specimen-out over 3 folds of 8 ROIs), `auroc_loso_by_held_out_specimen`.
+
+### `h_cluster_aware_reliability.json` (new; specimen-cluster-aware descriptive review of D_low)
+Answer to the ROI-level clustering critique of the reliability tests. Keys: `score = D_low`, `target = abs_error_gt_5pp`, `n_rois = 12`, `n_specimens = 3`, `per_specimen` (n_rois, n_positive, n_negative, auroc, both_classes_present; here AsCast 2pos/2neg AUROC 1.0, Q980_0h_WC 2pos/2neg AUROC 1.0, Q980_9h_AC 4pos/0neg AUROC null/undefined), `within_specimen_two_sided_permutation` (exact enumeration of 36 within-specimen label assignments preserving per-specimen positive counts; pooled AUROC 0.875, pooled one-sided p=0.0277778, two-sided 0.0277778, specimen-macro AUROC 1.0, macro one-sided p=0.0277778, two-sided 0.0555556 — descriptive only because it cannot create additional specimen clusters), `loso_by_excluded_specimen` (AsCast 1.0, Q980_0h_WC 0.8333, Q980_9h_AC 0.875; `loso_min/max` 0.8333/1.0), `cluster_jackknife_se` 0.10015, `t_crit_df_95pct` 4.3027, `descriptive_interval_low/high` 0.4441/1.3059 (pooled AUROC ± t×SE; descriptive only, not a formal CI, endpoint can exceed [0,1]), `nominal_unclustered_roi_level_test` (auroc 0.875; 495 permutations; perm_p_greater 0.0242424; perm_p_two_sided 0.0484848; interpretation labels it EXPLORATORY/UNCLUSTERED), `fragility` (excl. Nital outlier ROI AsCast_Detail_Nital AUROC 0.8571, 7 pos, unclustered p2=0.0727; excl. all Nital ROIs n=6 AUROC 0.6667, 3 pos, unclustered p2=0.7), `interpretation` (effective n=3 specimens; no specimen-generalizable significance claim). Confound: within-specimen discrimination is aligned with ROI type/etchant/magnification (AsCast positives both Nital / negatives both Vilella; Q980_0h_WC positives both Overview / negatives both Detail; Q980_9h_AC all positive), so within-specimen AUROC cannot be attributed to D_low alone. `supp_summary.json` key_results also records `immediate_abstain_vs_adaptive` (51.0204% cost-proxy reduction and limitations) and `cluster_aware_reliability_D_low`.
 
 ### `b_fraction_level_bins.csv`
 `prediction_family`, `binning_variable` (`predicted_fraction` or `reference_fraction_evaluation_only`), `fraction_bin` (`lt_0.25`, `0.25_to_0.35`, `0.35_to_0.45`, `ge_0.45`), `n_rois`, `mean_abs_error_pp`, `mean_signed_error_pp`, `mean_D_low`, `n_over_5pp`, `rois`.
@@ -525,13 +556,16 @@ All per-ROI predictions, signed biases, abs errors, `D_low = mask_risk_low_se`, 
 Per ROI x view fractions, signed/abs errors, IoUs, >5pp flag; paired differences (negative = second-named option has lower abs error): `bse_high_minus_bse_low_abs_error_pp`, `se_low_cal_minus_bse_low_abs_error_pp`, `se_high_cal_minus_se_low_cal_abs_error_pp`, `upgrade_stage2_minus_stage1_abs_error_pp`, `se_high_fused_exploratory_minus_stage2_abs_error_pp`, plus `*_helps_vs_*` booleans and `stage2_minus_stage1_wrong_side_5pp`. Summary: counts of help/hurt and mean differences by specimen.
 
 ### `d_policy_comparison.csv` (10 rows), `d_policy_per_specimen.csv` (30 rows), `d_policy_per_roi.csv` (120 rows)
-`policy` names: bse_low_only_accept_all, bse_high_only_accept_all, bse_only_gate_abstain_high, bse_only_gate_abstain_mean, se_calibrated_only_accept_all, pair_fused_accept_all, pair_gate_immediate_abstain_no_upgrade, high_pair_accept_all, adaptive_upgrade_T070, exploratory_se_high_fused_accept_all. Columns: `is_frozen_equivalent`, `n_rois`, `n_accepted`, `coverage`, `all_region_mae_pp`, `accepted_mae_pp`, `all_region_iou`, `accepted_iou`, `wrong_stop_fraction_of_all`, `wrong_stop_fraction_of_accepted`, `total_cost_proxy`, `mean_cost_proxy`, `cost_pct_of_always_high` (always-high = 130,862,284.8), `description`. Per-specimen & per-ROI files expand the same metrics; per-ROI adds `signed_error_pp`, `wrong_stop`, `reason`, `requested`, `risk_at_stop_pp`, `reliability_score`, `stop_stage`.
+`policy` names: bse_low_only_accept_all, bse_high_only_accept_all, bse_only_gate_abstain_high, bse_only_gate_abstain_mean, se_calibrated_only_accept_all, pair_fused_accept_all, pair_gate_immediate_abstain_no_upgrade, high_pair_accept_all, adaptive_upgrade_T070, exploratory_se_high_fused_accept_all. Columns: `is_frozen_equivalent`, `n_rois`, `n_accepted`, `coverage`, `all_region_mae_pp`, `accepted_mae_pp`, `all_region_iou`, `accepted_iou`, `wrong_stop_fraction_of_all`, `wrong_stop_fraction_of_accepted`, `total_cost_proxy`, `mean_cost_proxy`, `cost_pct_of_always_high` (always-high = 130,862,284.8), `description`. Per-specimen & per-ROI files expand the same metrics; per-ROI adds `signed_error_pp`, `wrong_stop`, `reason`, `requested`, `risk_at_stop_pp`, `reliability_score`, `stop_stage`. Macro averaging is primary; for frozen adaptive, pooled/micro across the 11 accepted ROIs is accepted MAE 8.6579 pp, wrong-stop/accepted 7/11=0.6364 and accepted IoU 0.5121 (vs macro 8.2005 / 0.6111 / 0.5209).
 - `bse_only_gate_*`: D_bse = 1 - IoU(bse_low mask, bse_high mask); accept if D_bse <= 0.70 else abstain; cost low+high. On all 12 ROIs D_bse <= 0.70, so it accepts all 12 (equals always-high).
-- `pair_gate_immediate_abstain_no_upgrade`: accept pair if D_low <= 0.70 else abstain immediately, no high view; cost low+se.
+- `pair_gate_immediate_abstain_no_upgrade` (post-hoc, not frozen v1; scoped to T=0.70): accept pair if D_low <= 0.70 else abstain immediately, no high view; cost low+se = 10,066,329.6 vs adaptive 20,552,089.6 — **51.02% reduction under replay** ((20,552,089.6−10,066,329.6)/20,552,089.6 = 0.51018; 7.7% vs 15.7% of always-high), the cost identity of one `bse_high` view on the single escalated ROI — with unchanged accepted MAE 8.2005 pp, coverage 11/12 (0.9167), accepted IoU 0.5209, wrong-stop/all 0.5833 and wrong-stop/accepted 0.6111; all-region MAE 11.3020 vs 11.3152 pp. Limitations: wrong-stop remains high (7 accepted errors >5 pp among 11 accepted; macro per specimen; pooled 0.6364); coverage 11/12 not all; cost proxy = dwell_s*1e6*pixel_count, not real acquisition time or electron dose; retrospective/post-hoc on an already-exposed outer test with effective n≈3 specimens; at T=0.70 upgrade changed no accept/abstain decision and flipped 0/12 tolerance statuses, but decisions differ at T=0.50/0.60/0.65 (T-grid below); not a free/unconditional improvement and not evidence high-dwell is never useful.
 - `exploratory_se_high_fused_accept_all`: acquire all four views; report mean(raw bse_high, SE_high + frozen SE-low offset); cost low+se+2*high. Offset transfer assumption applies.
 
+### `d_immediate_abstain_tgrid.csv` (10 rows, thresholds 0.50-0.95)
+Supplementary post-hoc T-grid: frozen adaptive upgrade rows at each threshold from frozen `threshold_sensitivity_rows.csv` vs immediate abstention without high-dwell purchase (accept stage-1 pair if D_low <= T else abstain; stage-1 estimate and pair cost always). Columns: `decision_threshold`, `adaptive_n_accepted`, `adaptive_coverage`, `adaptive_all_region_mae_pp`, `adaptive_accepted_mae_pp`, `adaptive_accepted_iou`, `adaptive_wrong_stop_fraction_of_all`, `adaptive_wrong_stop_fraction_of_accepted`, `adaptive_total_cost_proxy`, `adaptive_n_escalated`, `immediate_n_accepted`, `immediate_coverage`, `immediate_all_region_mae_pp`, `immediate_accepted_mae_pp`, `immediate_accepted_iou`, `immediate_wrong_stop_fraction_of_all`, `immediate_wrong_stop_fraction_of_accepted`, `immediate_total_cost_proxy`, `n_accept_abstain_decisions_changed`, `changed_rois`, `cost_proxy_reduction_vs_adaptive_pct_at_same_T`. At T=0.70-0.90 decisions are identical because no ROI has D_low between 0.684 and 0.925 (data sparsity, not robustness); decisions differ on 3 / 2 / 2 ROIs at T=0.50 / 0.60 / 0.65 (e.g., at T=0.65 adaptive escalates 5 ROIs and coverage is 0.75 vs 0.5833). At T=0.70 the 51.02% saving is the one-`bse_high`-view cost identity on one escalated ROI; not evidence high-dwell is never useful.
+
 ### `e_matched_cost_single_escalation.csv` (12), `e_matched_cost_coverage_144.csv` (144), `e_matched_coverage_pair_12.csv` (12), `e_control_summary.json`
-Exhaustive enumeration (no seeds): (1) escalate exactly one of 12 ROIs, accept all, cost 20,552,089.6; (2) escalate one ROI x abstain one ROI = 144 controls, cost 20,552,089.6 and coverage 11/12, matching frozen adaptive; (3) abstain one ROI on fixed pair, cost 10,066,329.6 and coverage 11/12 (coverage-matched, not cost-matched). Columns: control ids, `escalated_roi`, `abstained_roi`, `coverage`, `all_region_mae_pp`, `accepted_mae_pp`, `all_region_iou`, `accepted_iou`, `wrong_stop_fraction_of_all`, `wrong_stop_fraction_of_accepted`, `total_cost_proxy`, `n_accepted`, `n_wrong_stop_accepted`. `e_control_summary.json`: distribution (n, mean, sd ddof=1, min, q25, median, q75, max) and adaptive comparison (counts better/equal/worse, fraction at least as good, empirical percentile; for MAE/wrong-stop lower is better, for IoU/coverage higher is better). Also frozen 20-seed equal-cost summary for reference.
+Exhaustive enumeration (no seeds): (1) escalate exactly one of 12 ROIs, accept all, cost 20,552,089.6; (2) escalate one ROI x abstain one ROI = 144 controls, cost 20,552,089.6 and coverage 11/12, matching frozen adaptive — a **12 x 12 enumeration grid, not independent draws**; (3) abstain one ROI on fixed pair, cost 10,066,329.6 and coverage 11/12 (coverage-matched, not cost-matched). Columns: control ids, `escalated_roi`, `abstained_roi`, `coverage`, `all_region_mae_pp`, `accepted_mae_pp`, `all_region_iou`, `accepted_iou`, `wrong_stop_fraction_of_all`, `wrong_stop_fraction_of_accepted`, `total_cost_proxy`, `n_accepted`, `n_wrong_stop_accepted`. `e_control_summary.json`: distribution (n, mean, sd ddof=1, min, q25, median, q75, max) and adaptive comparison (counts better/equal/worse, fraction at least as good, empirical percentile = descriptive position in the grid; for MAE/wrong-stop lower is better, for IoU/coverage higher is better). **Positions are NOT p-values or significance tests:** among the 144 grid points, adaptive accepted MAE has 7 lower / 1 equal / 136 worse, mainly because the gate abstained on the single worst ROI (1 of 12 possible abstentions = 1/12 chance under random abstention); all-region MAE has 96 lower / 12 equal / 36 higher. Frozen 20-seed equal-cost summary is reference only: seeds 0-19 accept all 12 (coverage 1.00, NOT matched coverage) and sample only 4 possible single-ROI subsets in the AsCast fold, so seed SD (+/-0.06) overstates information; exact enumeration of all 12 single-ROI escalations gives 11.232 +/- 0.187 pp (10.678-11.364).
 
 ### `f_replay_trace.csv` (37 rows) / `f_replay_audit_summary.json`
 One row per decision point per ROI (non-escalated 3 rows: steps 0-2; escalated 4 rows: steps 0-3). Columns: `fold_id, specimen_id, roi_id, step, acquired_view` ('' at step 0), `observation_cost, cumulative_cost, fraction_hat, reliability_score, available_evidence` (`;`-joined views observed so far), `candidate_action, decision` (ACQUIRE/ACCEPT/ABSTAIN), `reason_code` (INITIAL_VIEW_REQUIRED, PAIRED_CROSS_DETECTOR_CHECK, RISK_BELOW_THRESHOLD, VIEW_DISAGREEMENT, NO_USEFUL_VIEW), `model_version, d_low, d_high, mask_pair_iou_at_stop` (IoU between the BSE mask used at stop and the SE mask; blank on non-terminal rows), `threshold, se_offset, accepted_final, reported_fraction_final` (terminal rows only). Audit: allowed sequences only, 0 label accesses (poison loader), deterministic rerun identical, 0 violations, matches frozen adaptive rows.
@@ -540,7 +574,7 @@ One row per decision point per ROI (non-escalated 3 rows: steps 0-2; escalated 4
 Provenance table: item, choice, chosen_on, data_used, verified_from_artifacts (verified / documented_only), evidence. Checks: structural label separation, guarded label access, exact recomputation of 37 frozen policies, T=0.70 sensitivity equality, random seed summary recompute, inner gate re-derivation. Fold metadata: SE offsets and base polarity parameters.
 
 ### `h_specimen_metrics.csv` (21 rows), `h_loso_jackknife.csv` (42 rows), `h_loso_jackknife.json`
-Per policy x specimen metrics (coverage, all_region_mae_pp, accepted_mae_pp, accepted_iou, wrong-stop fractions). Jackknife: `macro_value_all3`, `specimen_min/max/range`, `loso_min/max`, `jackknife_se = sqrt((k-1)/k * sum_i (theta_minus_i - mean)^2)`, `t_crit_df2_95pct` (4.3027), `descriptive_interval_low/high = macro +/- t*SE` (not a formal CI; can extend outside [0,1] for fractions; n=3 specimen clusters), per-specimen and LOSO values.
+Per policy x specimen metrics (coverage, all_region_mae_pp, accepted_mae_pp, accepted_iou, wrong-stop fractions). Jackknife: `macro_value_all3`, `specimen_min/max/range`, `loso_min/max`, `jackknife_se = sqrt((k-1)/k * sum_i (theta_minus_i - mean)^2)`, `t_crit_df2_95pct` (4.3027), `descriptive_interval_low/high = macro +/- t*SE` (not a formal CI; can extend outside [0,1] for fractions; n=3 specimen clusters), per-specimen and LOSO values. AUROC-specific cluster-aware descriptives are in `h_cluster_aware_reliability.json` (above).
 
 ### `h_annotation_boundary_summary.csv` (35 rows = 7 policies x 5 perturbations), `h_annotation_boundary_per_roi.csv` (420), `h_annotation_boundary_reference.csv` (60), `h_annotation_boundary_crossings.csv`
 `k_px` in {{-2,-1,0,1,2}} (negative = erode reference [shrink carbide], positive = dilate); `perturbation` label; `reference_fraction_perturbed`; `error_pp_baseline`, `error_pp`, `delta_error_pp_vs_original`, `tolerance_crossing` (error crosses 5 pp vs original), `wrong_stop_status_changed`, `iu_baseline/perturbed`. Summary: coverage (unchanged, label-free), `mean_reference_fraction`, all-region/accepted MAE, IoUs, wrong-stop fractions, `n_wrong_stop_accepted`, `n_tolerance_crossings_vs_original`, `n_wrong_stop_status_changed_vs_original`. Assumption-based sensitivity, not corrected truth; frozen predictions/decisions/SE offset unchanged.
@@ -556,18 +590,18 @@ Machine-readable headline results, environment versions (Python/numpy/scipy), ve
     (pkg / "DATA-DICTIONARY.md").write_text(md, encoding="utf-8")
 
 
-def write_readme(pkg: Path, image_counts, manifest_rows):
+def write_readme(pkg: Path, image_counts, manifest_rows, n_files):
     text = f"""# METRIX — Figure Source Package
 
 **dFRYX LAB · Microscopy Hackathon 3 · Challenge 3.19 — Know When to Stop**
 
-Package version `{VERSION}`. This is the canonical source package for preparing METRIX figures: full-precision raw results, plot-ready CSVs per figure/panel, real SEM image panels without text/axes, original figures, plot-generation scripts, a file-level `FIGURE-MANIFEST.csv` ({manifest_rows} entries) and a complete `DATA-DICTIONARY.md`.
+Package version `{VERSION}`. This is the canonical source package for preparing METRIX figures: full-precision raw results, plot-ready CSVs per figure/panel, real SEM image panels without text/axes, original figures, plot-generation scripts, a file-level `FIGURE-MANIFEST.csv` ({manifest_rows} rows; every one of the {n_files} files in this package and ZIP is listed, including `FIGURE-MANIFEST.csv` itself), and a complete `DATA-DICTIONARY.md`.
 
 > **Disclosure.** {DISCLOSURE}
 
 ## Contents
 - `raw/frozen_v1_outer/`, `raw/frozen_v1_inner/` — byte-identical copies of frozen METRIX v1 results (SHA256 in `raw/frozen_sha256.txt`).
-- `raw/supplementary/` — all supplementary/post-hoc analysis outputs (measurement checks, boundary decomposition, specimen bias/calibration, reliability associations, per-ROI view effects, policy comparison, exact matched-cost/matched-coverage controls, strict replay trace, provenance audit, annotation-boundary sensitivity, LOSO/jackknife).
+- `raw/supplementary/` — all supplementary/post-hoc analysis outputs (measurement checks, boundary decomposition, specimen bias/calibration, reliability associations, specimen-cluster-aware reliability review `h_cluster_aware_reliability.json`, per-ROI view effects, policy comparison, immediate-abstain vs upgrade T-grid `d_immediate_abstain_tgrid.csv`, exact matched-cost/matched-coverage controls, strict replay trace, provenance audit, annotation-boundary sensitivity, LOSO/jackknife).
 - `plot_data/` — plot-ready CSV per figure/panel, including a joined `per_roi_evidence_table.csv`.
 - `originals/frozen_v1_outer_figures/` — original frozen figures (untouched).
 - `originals/supplementary_figures/` — supplementary figures including `error_cost_coverage_v2.png` (label-overlap-fixed version of the frozen error–cost–coverage figure; the canonical frozen figure `results/v1_outer/error_cost_coverage.png` was NOT modified).
@@ -585,13 +619,14 @@ python scripts/supp_build_figure_package.py  # rebuilds this package + ZIP
 All supplementary outputs are deterministic (fixed seeds for Monte-Carlo permutation p only; exact enumeration for controls). Frozen results (`results/v1_outer/**`, `results/v1_inner/**`) are read-only and verified unchanged by SHA256.
 
 ## Key numbers (frozen v1 + supplementary)
-- Frozen primary `METRIX_adaptive` (T=0.70): coverage 0.9167 (11/12), accepted MAE 8.2005 pp, accepted IoU 0.5209, wrong-stop/all 0.5833, wrong-stop/accepted 0.6111, total cost proxy 20,552,089.6 (15.7% of always-high 130,862,284.8). **All-region MAE 11.3152 pp**, approximately the always-accept pair 11.3020 pp — abstention avoids *accepting* the 40.55 pp error on `AsCast_Detail_Nital`, it does not remove that reported estimate/error.
-- Post-hoc `pair_gate_immediate_abstain_no_upgrade` (no high-dwell upgrade) matches adaptive's accepted MAE/coverage/wrong-stop at half the cost (10,066,329.6 = 7.7%).
-- Exact matched-cost+matched-coverage controls (144): adaptive accepted MAE percentile 0.052, all-region MAE percentile 0.708 (96/144 controls better on all-region MAE). Equal-cost random seeds 0-19 are coverage 1.00, NOT matched coverage.
-- D_low reliability signal: AUROC 0.875 (exact permutation one-sided p=0.0242, two-sided 0.0485), but no-Nital AUROC 0.667 and Spearman permutation p=0.109 — real but fragile, driven partly by one gross outlier ROI out of 12. Effective n is about 3 specimens.
-- Specimen bias: single training-fitted SE offset removes pooled SE bias (+22.26 pp → 0.0 pp, zero by fold-mean construction) but leaves per-specimen calibrated-SE bias −11.27 / −2.23 / +13.50 pp.
-- Boundary decomposition (±2 px): only 4.8–12.3% of XOR error pixels are in the boundary band; 62–84% are exterior false positives, 11–30% interior false negatives.
-- Annotation-boundary sensitivity (±1–2 px reference erosion/dilation): adaptive accepted MAE 7.51–9.66 pp (vs 8.20 original), coverage unchanged, 0–3 tolerance crossings.
+- Frozen primary `METRIX_adaptive` (T=0.70): coverage 0.9167 (11/12), **all-region MAE 11.3152 pp** (primary error comparison), accepted MAE 8.2005 pp macro (pooled/micro 8.6579 pp), accepted IoU 0.5209 (pooled 0.5121), wrong-stop/all 0.5833, wrong-stop/accepted 0.6111 macro (pooled 7/11=0.6364), total cost proxy 20,552,089.6 (15.7% of always-high 130,862,284.8). All-region MAE is about the same as always-accept pair 11.3020 pp and equal-cost random mean 11.266 pp (seeds 0-19 11.27+/-0.06 have only 4 distinct subsets in AsCast fold, so seed SD overstates information; exact 12-ROI enumeration 11.232+/-0.187); abstention avoids *accepting* the 40.55 pp error on `AsCast_Detail_Nital` but does not remove that reported estimate/error.
+- Most consistent positive finding (improves 2 of 3 held-out specimens): cheap cross-detector pair `bse_low` + calibrated `se_low` fused = 11.3020 pp at 7.7% of always-high cost; per-specimen pair 12.47 / 8.32 / 13.11 pp, and on Q980_9h_AC pair 13.11 is worse than BSE-low 12.72 and BSE-high 9.40. Not a universal improvement.
+- Post-hoc `pair_gate_immediate_abstain_no_upgrade` at **T=0.70 only** (cheap low-dwell BSE+SE pair; accept if D_low <= 0.70 else abstain without buying high-dwell BSE) reduces the cumulative cost proxy from 20,552,089.6 to 10,066,329.6 — a **51.02% reduction under replay** ((20,552,089.6−10,066,329.6)/20,552,089.6 = 0.51018; 7.7% vs 15.7% of always-high), the cost identity of one `bse_high` view on the single escalated ROI — with unchanged accepted MAE 8.2005 pp, coverage 11/12 (0.9167), accepted IoU 0.5209, wrong-stop/all 0.5833 and wrong-stop/accepted 0.6111; all-region MAE 11.3020 vs 11.3152 pp. Limitations: wrong-stop remains high (7 accepted errors >5 pp among 11 accepted; macro per specimen); coverage 11/12 not all; cost proxy = dwell_s*1e6*pixel_count, not real acquisition time or electron dose; retrospective/post-hoc on an already-exposed outer test with effective n≈3 specimens; at T=0.70 upgrade changed no accept/abstain decision and flipped 0/12 tolerance statuses, but decisions differ at T=0.50/0.60/0.65 (full T-grid `d_immediate_abstain_tgrid.csv`: 3/2/2 ROIs; at T=0.65 adaptive escalates 5, coverage 0.75 vs 0.5833); not a free/unconditional improvement and not evidence high-dwell is never useful.
+- Matched controls are a **12×12 enumeration grid, not independent draws**: among 144 cost+coverage-matched grid points, adaptive accepted MAE has 7 lower / 1 equal / 136 worse, mainly because the gate abstained on the single worst ROI (1/12 possible abstentions) — descriptive position 0.052, **not a significance test and not evidence the gate adds value over random**; all-region MAE 96 lower / 12 equal / 36 higher; 12 coverage-matched pair-cost controls include the identical abstention at half the cost. Equal-cost random seeds 0-19 have coverage 1.00 (NOT matched coverage).
+- D_low reliability signal (cluster-aware review): AUROC 0.875; nominal ROI-level exact permutation p-values (one-sided 0.0242, two-sided 0.0485; 495 permutations) are **exploratory/unclustered** and ignore ROI clustering within 3 specimens — no specimen-generalizable significance claim. Specimen-cluster-aware descriptive review (`h_cluster_aware_reliability.json`, effective n=3 specimens): per-specimen AUROC 1.0 (AsCast, 2pos/2neg), 1.0 (Q980_0h_WC, 2pos/2neg), undefined (Q980_9h_AC, 4pos/0neg); within-specimen discrimination is **confounded with ROI type/etchant/magnification**; within-specimen stratified label permutation (36 assignments preserving per-specimen positive counts) pooled one-sided p=0.0278, descriptive only; LOSO 0.833-1.0; jackknife SE 0.100, descriptive interval 0.444-1.306 (not formal CI). Fragile: no-Nital-outlier AUROC 0.857 (unclustered p2=0.0727), no-Nital (n=6) AUROC 0.667, Spearman permutation p=0.109 — real but fragile, driven partly by one gross outlier ROI out of 12.
+- SE calibration: single training-fitted offset removes pooled SE bias (+22.26 pp → 0.0 pp), which is an **algebraic identity / zero by fold-mean construction**, not a calibration result; because Otsu is image-only with fixed polarity, training-only cross-fit reduces to the training-ROI residual mean. Per-specimen calibrated-SE bias −11.27 / −2.23 / +13.50 pp is the calibration result.
+- Boundary decomposition (±2 px): only 4.8-12.3% of XOR error pixels are in the boundary band; 62-84% are exterior false positives, 11-30% interior false negatives.
+- Annotation-boundary sensitivity (±1-2 px reference erosion/dilation): adaptive accepted MAE 7.51-9.66 pp (vs 8.20 original), coverage unchanged, 0-3 tolerance crossings.
 
 ## Provenance and rights
 - Starter code MIT; dataset CC BY 4.0 (DOI 10.5281/zenodo.21931379). No Extended Dataset data used (HOLD / CONDITIONAL GO; no downloads/processing). No raw data beyond the 48 starter crops is included. No Claude or paid API was used to generate any result in this package.
@@ -663,7 +698,8 @@ def main():
     extra_files += [f"scripts/{p.name}" for p in sorted(scripts_dst.glob("*"))]
     manifest_rows = build_manifest(root, pkg, bundle, image_counts, extra_files)
     write_data_dictionary(pkg, bundle, image_counts)
-    write_readme(pkg, image_counts, manifest_rows)
+    n_files_final = sum(1 for p in pkg.rglob("*") if p.is_file()) + 2  # + README.md (written next) + SHA256SUMS.txt
+    write_readme(pkg, image_counts, manifest_rows, n_files_final)
     write_sha256sums(pkg)
 
     zip_path = root / "deliverables" / "METRIX-Figure-Source-Package.zip"
@@ -673,8 +709,20 @@ def main():
         for path in sorted(p for p in pkg.rglob("*") if p.is_file()):
             zf.write(path, arcname=f"METRIX-Figure-Source-Package/{path.relative_to(pkg).as_posix()}")
     n_files = sum(1 for p in pkg.rglob("*") if p.is_file())
-    print(f"Figure package built: {pkg} ({n_files} files, manifest rows={manifest_rows})")
-    print(f"ZIP: {zip_path} ({zip_path.stat().st_size/1e6:.2f} MB)")
+    manifest_count = len(_read_csv(pkg / "FIGURE-MANIFEST.csv"))
+    listed_files = {r["file"] for r in _read_csv(pkg / "FIGURE-MANIFEST.csv")}
+    on_disk = {p.relative_to(pkg).as_posix() for p in pkg.rglob("*") if p.is_file()}
+    unlisted = sorted(on_disk - listed_files)
+    missing = sorted(listed_files - on_disk)
+    assert n_files == manifest_count, (n_files, manifest_count)
+    assert not unlisted and not missing, (unlisted, missing)
+    with zipfile.ZipFile(zip_path) as zf:
+        names = {n.split("METRIX-Figure-Source-Package/", 1)[1] for n in zf.namelist() if not n.endswith("/")}
+        assert names == on_disk, (len(names), len(on_disk))
+        bad = zf.testzip()
+        assert bad is None, bad
+    print(f"Figure package built: {pkg} ({n_files} files, manifest rows={manifest_rows}, unlisted=0, missing=0, zip entries={len(names)}, testzip=None)")
+    print(f"ZIP: {zip_path} ({zip_path.stat().st_size/1e6:.2f} MB) sha256={supp_common.sha256_file(zip_path)}")
 
 
 if __name__ == "__main__":
