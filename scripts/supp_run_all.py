@@ -80,6 +80,10 @@ def main():
 
     adaptive_macro = next(r for r in policy["macro_rows"] if r["policy"] == "adaptive_upgrade_T070")
     pair_macro = next(r for r in policy["macro_rows"] if r["policy"] == "pair_fused_accept_all")
+    immediate_macro = next(r for r in policy["macro_rows"] if r["policy"] == "pair_gate_immediate_abstain_no_upgrade")
+    cost_reduction_pct = 100.0 * (
+        adaptive_macro["total_cost_proxy"] - immediate_macro["total_cost_proxy"]
+    ) / adaptive_macro["total_cost_proxy"]
 
     summary = {
         "supp_version": supp_common.SUPP_VERSION,
@@ -122,6 +126,28 @@ def main():
             "matched_cost_single_escalation": controls["single_escalation_matched_cost"]["adaptive_comparison"],
             "matched_cost_and_coverage_144": controls["matched_cost_and_coverage_144"]["adaptive_comparison"],
             "matched_coverage_only_pair_12": controls["matched_coverage_only_pair_cost_12"]["adaptive_comparison"],
+            "immediate_abstain_vs_adaptive": {
+                "policy": "pair_gate_immediate_abstain_no_upgrade",
+                "status": "post-hoc / retrospective comparator on an already-exposed outer test; not frozen v1",
+                "total_cost_proxy": immediate_macro["total_cost_proxy"],
+                "adaptive_total_cost_proxy": adaptive_macro["total_cost_proxy"],
+                "cost_proxy_reduction_pct": cost_reduction_pct,
+                "n_accepted": immediate_macro["n_accepted"],
+                "coverage": immediate_macro["coverage"],
+                "accepted_mae_pp": immediate_macro["accepted_mae_pp"],
+                "all_region_mae_pp": immediate_macro["all_region_mae_pp"],
+                "accepted_iou": immediate_macro["accepted_iou"],
+                "wrong_stop_fraction_of_all": immediate_macro["wrong_stop_fraction_of_all"],
+                "wrong_stop_fraction_of_accepted": immediate_macro["wrong_stop_fraction_of_accepted"],
+                "limitations": (
+                    "cost proxy = dwell_s*1e6*pixel_count, not real acquisition time or electron dose; "
+                    "wrong-stop remains high (7 accepted errors >5 pp among 11 accepted; macro definitions per specimen); "
+                    "coverage 11/12 not all; retrospective/post-hoc on an already-exposed outer test with effective n~3 specimens; "
+                    "high-dwell upgrade changed no accept/abstain decision and flipped 0/12 tolerance statuses; "
+                    "not a free or unconditional improvement"
+                ),
+            },
+            "cluster_aware_reliability_D_low": reliability["cluster_aware_reliability"],
         },
         "outputs": sorted(
             p.name for p in out.iterdir() if p.is_file()
@@ -142,6 +168,7 @@ def main():
             "reliability_associations": reliability["associations"],
             "fraction_bins": reliability["fraction_bins"],
             "loso_jackknife": reliability["loso_jackknife"],
+            "cluster_aware_reliability": reliability["cluster_aware_reliability"],
             "annotation_boundary_summary": boundary["summary_rows"],
             "policy_macro_rows": policy["macro_rows"],
             "view_effect_summary": view_effects["summary"],

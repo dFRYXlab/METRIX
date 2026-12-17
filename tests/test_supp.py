@@ -32,7 +32,9 @@ from reliable_sem.supp_policy import (
     run_view_effect_analysis,
 )
 from reliable_sem.supp_reliability import (
+    cluster_aware_reliability,
     exact_permutation_auroc,
+    exact_stratified_permutation_auroc,
     run_reliability_analysis,
     spearman_with_mc,
 )
@@ -226,6 +228,48 @@ def test_exact_permutation_auroc_hand_computed():
     assert reversed_res["perm_p_greater"] == pytest.approx(1.0)
     empty = exact_permutation_auroc(scores, [False] * 4)
     assert empty["auroc"] is None
+
+
+def test_exact_stratified_permutation_auroc_hand_computed():
+    # Two groups of 4, 2 positives each; both groups perfectly separated ->
+    # pooled AUROC 1.0, macro AUROC 1.0. Within-group label permutations:
+    # C(4,2)^2 = 36; only 1/36 gives perfect pooled separation in BOTH groups.
+    scores = [0.9, 0.8, 0.2, 0.1, 0.7, 0.6, 0.4, 0.3]
+    labels = [True, True, False, False, True, True, False, False]
+    groups = ["A", "A", "A", "A", "B", "B", "B", "B"]
+    res = exact_stratified_permutation_auroc(scores, labels, groups)
+    assert res["n_permutations"] == 36
+    assert res["group_n_pos"] == {"A": 2, "B": 2}
+    assert res["auroc_pooled"] == pytest.approx(1.0)
+    assert res["auroc_specimen_macro"] == pytest.approx(1.0)
+    assert res["stratified_perm_p_greater_pooled"] == pytest.approx(1 / 36)
+    assert res["stratified_perm_p_two_sided_pooled"] == pytest.approx(2 / 36)
+    assert res["stratified_perm_p_two_sided_specimen_macro"] == pytest.approx(2 / 36)
+    # Deterministic
+    assert exact_stratified_permutation_auroc(scores, labels, groups) == res
+    # A group with only positives contributes no within-group contrast
+    res2 = exact_stratified_permutation_auroc(scores + [0.5, 0.6], labels + [True, True], groups + ["C", "C"])
+    assert res2["n_permutations"] == 36
+    assert res2["group_n_pos"]["C"] == 2
+
+
+def test_cluster_aware_reliability_is_descriptive_and_labels_nominal_p():
+    rows = []
+    for specimen, pairs in {
+        "S1": [(0.9, True), (0.8, True), (0.2, False), (0.1, False)],
+        "S2": [(0.7, True), (0.6, True), (0.4, False), (0.3, False)],
+    }.items():
+        for i, (d, pos) in enumerate(pairs):
+            rows.append({"roi": f"{specimen}_ROI{i}", "specimen": specimen, "D_low": d, "error_fused_low_se_gt_5pp": pos})
+    c = cluster_aware_reliability(rows)
+    assert c["n_rois"] == 8 and c["n_specimens"] == 2
+    assert c["per_specimen"]["S1"]["auroc"] == pytest.approx(1.0)
+    assert c["per_specimen"]["S2"]["auroc"] == pytest.approx(1.0)
+    assert c["nominal_unclustered_roi_level_test"]["n_permutations"] == 70
+    assert "EXPLORATORY" in c["nominal_unclustered_roi_level_test"]["interpretation"]
+    assert c["within_specimen_two_sided_permutation"]["n_permutations"] == 36
+    assert "descriptive" in c["interpretation"].lower()
+    assert cluster_aware_reliability(rows) == c
 
 
 def test_spearman_mc_is_deterministic_and_bounded():

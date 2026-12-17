@@ -71,6 +71,195 @@ def exact_permutation_auroc(scores, positive, max_permutations=200000):
     }
 
 
+def exact_stratified_permutation_auroc(scores, positive, groups, max_permutations=200000):
+    """Exact within-group (specimen-stratified) label-permutation AUROC test.
+
+    Permutes positive/negative labels only *within* each group, holding each
+    group's positive count fixed, so that between-specimen differences in
+    base rate cannot drive the pooled statistic.  Still descriptive when the
+    number of independent groups is tiny (here 3 specimens); enumerating
+    label assignments within groups does not create new specimen clusters.
+    """
+    scores = np.asarray(scores, dtype=float)
+    positive = np.asarray(positive, dtype=bool)
+    groups = np.asarray(groups)
+    n = len(scores)
+    if not (len(positive) == n and len(groups) == n):
+        raise ValueError("scores, positive and groups must have equal length")
+    uniq = sorted(set(groups.tolist()))
+    group_idx = {g: [i for i in range(n) if groups[i] == g] for g in uniq}
+    obs_pooled = auroc(scores, positive)
+
+    def _macro(labels):
+        vals = []
+        for g in uniq:
+            idx = group_idx[g]
+            a = auroc(scores[idx], labels[idx])
+            if a is not None:
+                vals.append(a)
+        return float(np.mean(vals)) if vals else None
+
+    obs_macro = _macro(positive)
+    group_options = []
+    total = 1
+    for g in uniq:
+        idx = group_idx[g]
+        k = int(positive[idx].sum())
+        if k == 0:
+            opts = [frozenset()]
+        elif k == len(idx):
+            opts = [frozenset(idx)]
+        else:
+            opts = [frozenset(c) for c in itertools.combinations(idx, k)]
+        group_options.append(opts)
+        total *= len(opts)
+        if total > max_permutations:
+            raise ValueError(f"Stratified permutation too large: {total}")
+
+    count_greater_pooled = count_two_pooled = 0
+    count_greater_macro = count_two_macro = 0
+    eps = 1e-12
+    for picks in itertools.product(*group_options):
+        chosen = set()
+        for pick in picks:
+            chosen.update(pick)
+        labels = np.zeros(n, dtype=bool)
+        if chosen:
+            labels[list(chosen)] = True
+        auc = auroc(scores, labels)
+        if obs_pooled is not None and auc is not None:
+            if auc >= obs_pooled - eps:
+                count_greater_pooled += 1
+            if abs(auc - 0.5) >= abs(obs_pooled - 0.5) - eps:
+                count_two_pooled += 1
+        mac = _macro(labels)
+        if obs_macro is not None and mac is not None:
+            if mac >= obs_macro - eps:
+                count_greater_macro += 1
+            if abs(mac - 0.5) >= abs(obs_macro - 0.5) - eps:
+                count_two_macro += 1
+    return {
+        "n": n,
+        "n_pos": int(positive.sum()),
+        "n_neg": int((~positive).sum()),
+        "groups": uniq,
+        "group_n_pos": {g: int(positive[group_idx[g]].sum()) for g in uniq},
+        "group_n_rois": {g: len(group_idx[g]) for g in uniq},
+        "n_permutations": int(total),
+        "auroc_pooled": obs_pooled,
+        "stratified_perm_p_greater_pooled": (count_greater_pooled / total) if obs_pooled is not None else None,
+        "stratified_perm_p_two_sided_pooled": (count_two_pooled / total) if obs_pooled is not None else None,
+        "auroc_specimen_macro": obs_macro,
+        "stratified_perm_p_greater_specimen_macro": (count_greater_macro / total) if obs_macro is not None else None,
+        "stratified_perm_p_two_sided_specimen_macro": (count_two_macro / total) if obs_macro is not None else None,
+        "note": (
+            "Exact enumeration of within-specimen label assignments preserving each specimen's "
+            "positive count; descriptive only with 3 specimen clusters and cannot establish "
+            "specimen-generalizable significance."
+        ),
+    }
+
+
+def cluster_aware_reliability(roi_rows, score_col="D_low", target_col="error_fused_low_se_gt_5pp"):
+    """Specimen-cluster-aware descriptive review of one reliability indicator.
+
+    Reports per-specimen AUROC, leave-one-specimen-out AUROC, a descriptive
+    cluster-jackknife SE/interval, and an exact within-specimen stratified
+    permutation test.  Explicitly labels the nominal ROI-level permutation
+    p-values as exploratory/unclustered (they treat the 12 ROIs as
+    exchangeable and ignore clustering of ROIs within specimens).
+    """
+    specimens = sorted({r["specimen"] for r in roi_rows})
+    scores = [float(r[score_col]) for r in roi_rows]
+    positive = [bool(r[target_col]) for r in roi_rows]
+    groups = [r["specimen"] for r in roi_rows]
+    n = len(roi_rows)
+
+    per_specimen = {}
+    for s in specimens:
+        idx = [i for i, r in enumerate(roi_rows) if r["specimen"] == s]
+        n_pos = int(sum(positive[i] for i in idx))
+        per_specimen[s] = {
+            "n_rois": len(idx),
+            "n_positive": n_pos,
+            "n_negative": len(idx) - n_pos,
+            "auroc": auroc([scores[i] for i in idx], [positive[i] for i in idx]),
+            "both_classes_present": 0 < n_pos < len(idx),
+        }
+
+    stratified = exact_stratified_permutation_auroc(scores, positive, groups)
+    loso = {}
+    for s in specimens:
+        keep = [i for i, r in enumerate(roi_rows) if r["specimen"] != s]
+        loso[s] = auroc([scores[i] for i in keep], [positive[i] for i in keep])
+    loso_vals = np.asarray([v for v in loso.values() if v is not None], dtype=float)
+    k = len(specimens)
+    obs_pooled = auroc(scores, positive)
+    jack_se = None
+    tcrit = None
+    ci_low = ci_high = None
+    if len(loso_vals) == k and k > 1:
+        mean_loso = float(loso_vals.mean())
+        jack_se = float(np.sqrt((k - 1) / k * np.sum((loso_vals - mean_loso) ** 2)))
+        tcrit = float(student_t.ppf(0.975, df=k - 1))
+        if obs_pooled is not None:
+            ci_low = obs_pooled - tcrit * jack_se
+            ci_high = obs_pooled + tcrit * jack_se
+
+    nominal = exact_permutation_auroc(scores, positive)
+    keep_out = [i for i, r in enumerate(roi_rows) if r["roi"] != NITAL_OUTLIER_ROI]
+    keep_no_nital = [i for i, r in enumerate(roi_rows) if not r["roi"].endswith("_Nital")]
+    frag_out = exact_permutation_auroc([scores[i] for i in keep_out], [positive[i] for i in keep_out])
+    frag_no_nital = exact_permutation_auroc([scores[i] for i in keep_no_nital], [positive[i] for i in keep_no_nital])
+
+    return {
+        "score": score_col,
+        "target": f"abs_error_gt_5pp ({target_col})",
+        "n_rois": n,
+        "n_specimens": k,
+        "effective_n_note": "number of independent specimen clusters is 3; descriptive only",
+        "per_specimen": per_specimen,
+        "within_specimen_two_sided_permutation": stratified,
+        "loso_by_excluded_specimen": loso,
+        "loso_min": float(np.min(loso_vals)) if len(loso_vals) else None,
+        "loso_max": float(np.max(loso_vals)) if len(loso_vals) else None,
+        "cluster_jackknife_se": jack_se,
+        "t_crit_df_95pct": tcrit,
+        "descriptive_interval_low": ci_low,
+        "descriptive_interval_high": ci_high,
+        "descriptive_interval_note": (
+            "pooled AUROC +/- t(0.975, df=2) * specimen-cluster-jackknife SE; descriptive only, "
+            "not a formal confidence interval or hypothesis test; endpoint can exceed [0,1]"
+        ),
+        "nominal_unclustered_roi_level_test": {
+            "auroc": nominal["auroc"],
+            "n_permutations": nominal["n_permutations"],
+            "perm_p_greater": nominal["perm_p_greater"],
+            "perm_p_two_sided": nominal["perm_p_two_sided"],
+            "interpretation": (
+                "EXPLORATORY / UNCLUSTERED ONLY: treats the 12 ROIs as exchangeable, ignores "
+                "clustering within 3 specimens, and cannot support specimen-generalizable "
+                "significance claims; report alongside specimen-cluster-aware descriptives."
+            ),
+        },
+        "fragility": {
+            "excl_nital_outlier_roi": NITAL_OUTLIER_ROI,
+            "auroc_excl_nital_outlier": frag_out["auroc"],
+            "n_positive_excl_nital_outlier": frag_out["n_pos"],
+            "exact_perm_p_two_sided_excl_nital_outlier_unclustered": frag_out["perm_p_two_sided"],
+            "auroc_excl_all_nital_rois": frag_no_nital["auroc"],
+            "n_positive_excl_all_nital_rois": frag_no_nital["n_pos"],
+            "exact_perm_p_two_sided_excl_all_nital_rois_unclustered": frag_no_nital["perm_p_two_sided"],
+        },
+        "interpretation": (
+            "Specimen-cluster-aware descriptive analysis (effective n = 3 specimens). Nominal "
+            "ROI-level p-values are downgraded to exploratory/unclustered; the within-specimen "
+            "stratified permutation is also descriptive only because it cannot create additional "
+            "specimen clusters."
+        ),
+    }
+
+
 def spearman_with_mc(x, y, n_mc=20000, seed=20261217):
     """Spearman rho with asymptotic p and deterministic Monte-Carlo permutation p.
 
@@ -309,6 +498,7 @@ def run_reliability_analysis(evidence_bundle, output_dir=None, n_mc=20000):
                     }
                 )
 
+    cluster_aware = cluster_aware_reliability(roi_rows)
     result = {
         "supp_version": SUPP_VERSION,
         "outer_exposure_note": OUTER_EXPOSURE_NOTE,
@@ -319,6 +509,7 @@ def run_reliability_analysis(evidence_bundle, output_dir=None, n_mc=20000):
         "roi_table": roi_rows,
         "associations": assoc_rows,
         "fraction_bins": bin_rows,
+        "cluster_aware_reliability": cluster_aware,
     }
 
     # Leave-one-specimen-out / cluster jackknife for key policy metrics
@@ -405,4 +596,5 @@ def run_reliability_analysis(evidence_bundle, output_dir=None, n_mc=20000):
         write_csv(out / "h_specimen_metrics.csv", specimen_metric_rows)
         write_csv(out / "h_loso_jackknife.csv", loso_rows)
         write_json(out / "h_loso_jackknife.json", {"rows": loso_rows, "note": "descriptive only; n=3 specimen clusters"})
+        write_json(out / "h_cluster_aware_reliability.json", cluster_aware)
     return result
