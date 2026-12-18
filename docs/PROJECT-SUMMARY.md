@@ -1,55 +1,81 @@
 # METRIX — Reliability-Aware Microstructure Analysis
 
-**dFRYX LAB · Microscopy Hackathon 3 · Challenge 3.19 — Know When to Stop**
+**dFRYX LAB · Microscopy Hackathon 3 · Challenge 3.19 “Know When to Stop” · Project summary, 18 Dec 2026**
 
-> Rendered 2-page PDF: [`PROJECT-SUMMARY.pdf`](PROJECT-SUMMARY.pdf) (rebuilt 17 Dec 2026 after wording corrections). This Markdown file and the PDF source were updated 17 Dec 2026 with wording corrections and supplementary results; see [`METRIX-SUPPLEMENTARY-RESULTS.md`](METRIX-SUPPLEMENTARY-RESULTS.md), [`EXPECTED-OUTPUT-CHECKLIST.md`](EXPECTED-OUTPUT-CHECKLIST.md), [`REVISED-PLAN-COMPLIANCE.md`](REVISED-PLAN-COMPLIANCE.md) and [`VERIFICATION-REPORT.md`](VERIFICATION-REPORT.md) for the complete current evidence. **Disclosure:** outer test previously exposed before design freeze; all outer/supplementary numbers are retrospective/post-hoc; effective n ≈ 3 specimens.
+> Rendered 2-page PDF: [`PROJECT-SUMMARY.pdf`](PROJECT-SUMMARY.pdf). The PDF and this file are generated from one source by `scripts/build_project_summary.py`.
 
-**One-line pitch:** METRIX is a reliability-aware SEM metrology loop that buys a cheap cross-detector check before expensive high-dwell imaging, accepts what it can defend, abstains when detectors disagree — and reports honestly where its reliability gate still fails.
+**Status (18 Dec 2026).** Controlled, retrospective proof of concept on the official starter data. The outer test was exposed before the design freeze, so every outer number is retrospective; effective n = 3 specimens. **Frozen METRIX v1 is not better than equal-cost random upgrades on all-region error.** The project owner holds final acceptance authority.
 
-## 1. Problem and objective
+## 1. Challenge and Expected Output (Challenge 3.19, Know When to Stop)
 
-Measuring eutectic-carbide area fraction in high-chromium cast iron is a simple pixel count with an unreliable tail: contrast changes with detector, dwell time, specimen state and etching, so a plausible segmentation can be systematically wrong on an unseen specimen. Challenge 3.19 asks a method to estimate the fraction, report reliability, and decide whether to **accept**, **acquire another recorded view**, or **abstain**. METRIX answers this with a controlled, specimen-held-out replay on the public HCCI starter data (3 specimens, 12 ROIs, 4 views each; 1024×1024 crops; dwell-based cost proxy).
+> “Build a workflow that estimates eutectic-carbide area fraction, reports uncertainty, and decides whether to accept the measurement, request another available observation or flag an unreliable result. […] A useful result is an executable notebook and decision trace showing when extra observations help and when they do not. Compare measurement error, accepted-region coverage, wrong-stop rate and cumulative observation cost against fixed acquisitions and random upgrades. Evaluate on held-out specimens and include the training-average fraction as a sanity baseline.” Requirement-by-requirement evidence: `docs/EXPECTED-OUTPUT-MATRIX-FINAL.md` (8 PASS, 5 PARTIAL; R7 is PASS for the comparison and FAIL for superiority over random).
 
-## 2. Method (design frozen on training-only inner validation after earlier outer-test exposure; frozen outer evaluation run once)
+## 2. Scientific problem
 
-1. **Image-only normalization + Otsu segmentation** for every view. Bright/dark polarity is fitted on training masks only; all four views select dark carbide below threshold.
-2. **One-parameter calibration:** `bse_low` and `bse_high` fractions are used raw; `se_low` gets a single additive offset fitted on training-specimen records only (outer-fold offsets −26.0 / −23.0 / −17.8 pp). Since Otsu with fixed polarity is image-only, the training-only cross-fit reduces to the mean training-ROI residual; the pooled calibrated zero bias is zero by algebraic construction, and per-specimen calibrated bias is −11.27 / −2.23 / +13.50 pp.
-3. **Stage 1 — cheap detector pair:** always acquire `bse_low + se_low` (cost 3,355,443 proxy units per 4-ROI specimen fold; 10,066,330 over all 12 ROIs = 7.7% of always-high), fuse their fractions by the mean, and compute cross-detector mask disagreement `D = 1 − IoU(mask_bse, mask_se)`. Design deviation: the Revised Plan flowchart allowed accepting from `bse_low` alone; v1 always buys `se_low` (BSE-low-only retained as comparator, 15.67 pp).
-4. **Decision:** if `D ≤ T` (frozen primary T = 0.70), stop and accept. Otherwise acquire `bse_high`, fuse `bse_high` with calibrated `se_low`, accept only if `D_high ≤ T`; otherwise **abstain**. No label enters the evidence or decision; labels are read only by the evaluator after the decision.
-5. **Controls:** training mean, fixed low/high BSE, starter fitted quality-gate and abstention baselines, Otsu starter controls, equal-cost random escalation over seeds 0–19 (protocol; exact 12-ROI enumeration also reported), random budget sweep, full threshold sensitivity 0.50–0.95 including immediate-abstain vs upgrade T-grid, and exact matched-cost/coverage enumerations (12 / 144 / 12). All design choices, including T = 0.70, were fixed on training-only inner validation after an earlier evaluator-only diagnostic had exposed outer predictions/labels. Two earlier candidate families (fitted thresholds and ridge risk heads) were rejected on inner validation because they overfit tiny folds.
+Carbide area fraction in high-chromium cast iron is a pixel count, but SEM contrast changes with detector (SE/BSE), dwell, specimen state and etchant, so a plausible segmentation can be systematically wrong on an unseen specimen. The question is whether the instrument can tell, from the views it has acquired, when the evidence is sufficient, and whether one more (expensive) view would change the answer.
 
-## 3. Frozen outer results (3 specimen-held-out folds, 12 ROIs, tolerance 5 pp)
+## 3. Approach (frozen METRIX v1, T = 0.70, fixed on training-only inner validation)
 
-| Policy | Coverage | All-region MAE (pp) | Accepted MAE (pp) | Accepted IoU | Wrong-stop / all | Wrong-stop / accepted | Total cost proxy |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Training mean (control) | 1.00 | 14.26 | 14.26 | — | 1.00 | 1.00 | 5,033,165 |
-| Always low BSE | 1.00 | 15.67 | 15.67 | 0.480 | 0.75 | 0.75 | 5,033,165 |
-| Always high BSE | 1.00 | 14.41 | 14.41 | 0.566 | 0.67 | 0.67 | 130,862,285 |
-| METRIX calibrated SE alone | 1.00 | 10.19 | 10.19 | 0.361 | 0.67 | 0.67 | 10,066,330 |
-| METRIX pair (`bse_low + se_low`, fused) | 1.00 | 11.30 | 11.30 | 0.480 | 0.67 | 0.67 | 10,066,330 |
-| METRIX high pair (all three views, fused) | 1.00 | 10.46 | 10.46 | 0.566 | 0.67 | 0.67 | 135,895,450 |
-| Equal-cost random escalation (seeds 0–19; only 4 subsets in AsCast fold — exact 12-ROI enumeration 11.232 ± 0.187) | 1.00 | 11.27 ± 0.06 | 11.27 ± 0.06 | 0.487 | 0.67 | 0.67 | 20,552,090 |
-| **METRIX adaptive (T = 0.70, primary)** | **0.92** | **11.32** | **8.20** | **0.521** | **0.58** | **0.61** | **20,552,090 (15.7%)** |
+- Data: 3 specimens (AsCast, Q980_0h_WC, Q980_9h_AC), 12 ROIs, 4 registered views each (SE/BSE × low/high dwell). Specimen-held-out folds; labels are read only by the evaluator after each decision.
+- Otsu segmentation per view; BSE fractions are used raw; SE-low receives one additive offset fitted on training specimens only. Estimate = mean of BSE and calibrated SE.
+- Stage 1 buys the cheap pair BSE-low + SE-low and computes D = 1 − IoU(mask_BSE, mask_SE). D ≤ 0.70 → **ACCEPT**; otherwise **REQUEST** BSE-high; if still D > 0.70 → **ABSTAIN** (flag as unreliable).
+- Cost = documented dwell-based proxy, dwell [µs] × pixel count summed over the requested views (not time or dose). Wrong stop = ACCEPT with |error| > 5 pp.
 
-Per-specimen MAE beside the headline (all-region / accepted, pp): **AsCast** adaptive 12.51 / 3.17, pair 12.47 / 12.47, calibrated SE 11.27 / 11.27, always-low 15.41, always-high 15.28; **Q980_0h_WC** adaptive 8.32 / 8.32, pair 8.32, calibrated SE 5.81, always-low 18.87, always-high 18.54; **Q980_9h_AC** adaptive 13.11 / 13.11, pair 13.11, calibrated SE 13.50, always-low 12.72, always-high 9.40. Macro is primary; pooled/micro across adaptive's 11 accepted ROIs: accepted MAE 8.6579 pp, wrong-stop/accepted 7/11 = 0.6364 (vs macro 8.2005 / 0.6111), accepted IoU 0.5121 (vs 0.5209).
+## 4. Software
 
-**Most consistent positive finding (2 of 3 held-out specimens).** Adding the cheap complementary `se_low` view plus a single training-fitted offset improves macro MAE from 15.67 pp (always-low) and 14.41 (always-high) to 11.30 pp at 7.7% of always-high cost. It improves AsCast and Q980_0h_WC but on Q980_9h_AC pair 13.11 pp is worse than BSE-low 12.72 and BSE-high 9.40 (calibrated SE 13.50). **At equal cost proxy, adaptive METRIX has about the same all-region MAE as random escalation (11.32 vs 11.27 pp mean); by abstaining on the single worst ROI it reaches accepted MAE 8.20 pp at coverage 11/12 (0.9167).** Against the 144 cost- and coverage-matched enumerations (12 × 12 grid, not independent draws), 7 have lower accepted MAE, 1 ties, 136 worse — mainly because the gate abstained on the single worst ROI (1/12 possible abstentions; **not a significance test and not evidence the gate adds value over random**); 96/144 have lower all-region MAE. A post-hoc immediate-abstention comparator (`pair_gate_immediate_abstain_no_upgrade`: cheap pair; accept if D_low ≤ 0.70 else abstain without buying `bse_high`) reduces the cumulative cost proxy from 20,552,089.6 to 10,066,329.6 — a **51.02% reduction at T=0.70 under replay** ((20,552,089.6−10,066,329.6)/20,552,089.6 = 0.51018; 15.7% → 7.7% of always-high), the cost identity of one `bse_high` view on the single escalated ROI — with unchanged accepted MAE 8.2005 pp, coverage 11/12 (0.9167), accepted IoU 0.5209, wrong-stop/all 0.5833 and wrong-stop/accepted 0.6111 (all-region MAE 11.3020 vs 11.3152 pp). Escalation changes decisions at other thresholds (T-grid 0.50–0.95 in the supplement: 3/2/2 decision differences at T=0.50/0.60/0.65), so this is **not evidence high-dwell imaging is never useful**. Limitations: wrong-stop remains high (7 accepted errors >5 pp among 11 accepted; macro definitions per specimen); coverage is 11/12, not all; cost proxy is `dwell_s × 1e6 × pixel_count`, not real acquisition time or electron dose; retrospective/post-hoc on an already-exposed outer test with effective n ≈ 3 specimens; not a free or unconditional improvement.
+- **METRIX Workbench** (`workbench/serve.py --port 8765`, no API key): replays recorded views as a sequential acquisition (unacquired views return HTTP 403) and shows the per-step decision trace and cost. Evaluation mode reveals the reference only after the decision; a Benchmark tab shows the comparison. At start-up it re-checks all 12 ROIs against the frozen `results/v1_outer/rows.csv` (12/12, 0 mismatches).
+- **METRIX-U1 supplement** (`claude_u1/`; retrospective; runs next to frozen v1 and does not replace it): reports u_sens, u_det and a training-observed bias envelope B_train through an access-logged sequential store, shown in the Workbench “U1 supplement” tab. Corrections: `claude_u1/METRIX-U1-CORRECTIONS-v1.0.1.md`.
+- Executed notebooks with stored outputs: `notebooks/02_METRIX_v1_results.executed.ipynb` (recomputes all policies from `rows.csv`), `01_getting_started.executed.ipynb` and `03_METRIX_supplementary.ipynb`.
 
-**What is honestly weak.** The mask-disagreement gate is not a solved reliability model. It triggers on exactly one ROI — `AsCast_Detail_Nital` (D_low = 0.925) — and abstains after high-dwell confirmation (D_high = 0.924), avoiding *accepting* a gross ~40 pp error (the reported estimate/error remains in all-region MAE). But it accepts all four `Q980_9h_AC` ROIs although every one exceeds 5 pp (accepted MAE 13.11 pp on that specimen); specimen-level systematic bias is invisible to mask disagreement. Wrong-stop remains 0.61 of accepted ROIs macro (0.6364 pooled), and with only 12 ROIs one case moves coverage by 8.3 pp. D_low AUROC is 0.875, but the nominal ROI-level permutation p-values (one-sided 0.0242, two-sided 0.0485) are exploratory/unclustered and ignore ROI clustering within 3 specimens; specimen-cluster-aware review is descriptive with effective n ≈ 3 specimens (per-specimen AUROC 1.0 / 1.0 / undefined — only 2 of 3 specimens have both classes, and within-specimen discrimination is confounded with ROI type/etchant/magnification; within-specimen stratified permutation p=0.0278, descriptive only; LOSO 0.833–1.0), and the signal is fragile (AUROC 0.667 excluding the three Nital ROIs; Spearman permutation p=0.109) — no specimen-generalizable significance claim. Thresholds 0.50–0.95 are reported in full: T = 0.50 escalates all ROIs for 2.07 pp at near always-high cost and 0.25 coverage; T = 0.70–0.90 give identical decisions because no ROI has D_low between 0.684 and 0.925 (data sparsity, not robustness); T = 0.95 becomes plain pair fusion.
+## 5. Actual results (12 held-out ROIs, tolerance 5 pp, macro over specimens)
 
-## 4. Decision trace explains the trade-off
+| Policy | Coverage | All-region MAE (pp) | Accepted MAE (pp) | Wrong stops | Cost proxy (×10⁶) |
+|---|---:|---:|---:|---:|---:|
+| Training mean (sanity baseline) | 12/12 | 14.26 | 14.26 | 12 | 5.0 |
+| Always BSE-low (fixed) | 12/12 | 15.67 | 15.67 | 9 | 5.0 |
+| Always BSE-high (fixed) | 12/12 | 14.41 | 14.41 | 8 | 130.9 |
+| Calibrated SE-low alone (fixed) | 12/12 | 10.19 | 10.19 | 8 | 10.1 |
+| Low-dwell pair BSE+SE, fused (fixed) | 12/12 | 11.30 | 11.30 | 8 | 10.1 |
+| Equal-cost random upgrades (20 seeds) | 12/12 | 11.27 ± 0.06 | 11.27 ± 0.06 | 8 | 20.6 |
+| **METRIX v1 adaptive (frozen)** | **11/12** | **11.32** | **8.20** | **7** | **20.6** |
+| METRIX-U1, τ = 5 pp (supplement) | 0/12 | 11.30 | — | 0 | 10.1 |
 
-For `METRIX_adaptive`, the trace records every ROI's low-BSE, raw-SE, calibrated-SE, high-BSE and reference fractions, the disagreements before and after escalation, the requested views, cumulative cost and final accept/abstain reason. Example: `AsCast_Detail_Nital` low BSE 11.0%, raw SE 58.3%, calibrated SE 32.3%, high BSE 10.7%, reference 62.0% → D_low 0.925 → acquire high → D_high 0.924 → **abstain** (reported fused estimate 21.5%, error 40.55 pp avoided as an accepted stop but still included in all-region MAE). The full 12-ROI table and trace figure are in `docs/METRIX-v1-results.md` and `results/v1_outer/decision_trace.png`.
+Sources: `results/v1_outer/policies_summary.csv`, `claude_u1/results/u1_comparison.csv`. Random = mean ± SD over seeds 0–19. U1 accepts nothing, so its 0 wrong stops come at 0 coverage and are **not** superior performance.
 
-## 5. Limitations, disclosure and reproducibility
+## 6. Benchmark comparison
 
-- **Outer-test exposure:** an earlier evaluator-only diagnostic (`scripts/diagnose_views.py`) printed held-out predictions and labels for all 12 ROIs. The outer test is therefore **not pristine**; the design was frozen on training-only inner validation **after** that exposure, the frozen outer evaluation was then run once, and all v1 and supplementary results are retrospective/post-hoc, not pristine held-out confirmation. The post-hoc immediate-abstention comparator is clearly labelled as not frozen v1. Provenance chronology (date-only/self-attested where git timestamps are unavailable) is in `docs/VERIFICATION-REPORT.md`.
-- **Tiny benchmark:** effective n ≈ 3 specimens, 12 ROIs nested in specimens, approximate masks, single frozen run; cluster-aware / jackknife analyses are descriptive only; no confidence-interval or significance claims. Within-specimen D_low discrimination is confounded with ROI type/etchant/magnification; macro metrics are primary (pooled/micro adaptive accepted MAE 8.6579 pp, wrong-stop/accepted 0.6364).
-- **Cost proxy:** `dwell_s × 1e6 × pixels` over distinct requested views; not real acquisition time or electron dose.
-- **Data scope:** Standard Starter Evaluation only (48 starter images, 12 ROIs). The 774-image Full Dataset was inspected read-only earlier for an 8-part feasibility assessment; **Extended Dataset status is HOLD / CONDITIONAL GO** (17 Dec 2026 coordinator delta), **not used** — no download/extraction/processing/training/tuning — and conditional-go criteria are in `docs/AMENDMENTS.md` §4.
-- **Reproducibility:** `$env:PYTHONPATH='src'`; `python scripts/run_v1_inner.py --data data/processed --output results/v1_inner`; `python scripts/run_outer.py --data data/processed --output results/v1_outer`; `python scripts/plot_v1_results.py`. Current full test suite and clean-clone evidence are recorded in `docs/VERIFICATION-REPORT.md` (frozen v1 baseline: 33 passed = 11 METRIX + 22 starter). Notebooks `01_getting_started.ipynb`, `02_METRIX_v1_results.ipynb`, and supplementary `03_METRIX_supplementary.ipynb` (executed with real outputs).
-- **Models and cost:** no Claude API/Code was used in v1 or supplementary analyses; 0 prompts, 0 tokens, **$0 actual spend**; pipeline is deterministic and API-key-free. Free-model subagents and failures (including GLM 5.3 Flash timeout and DeepSeek 1017 transfer cap) are recorded in `docs/AGENT-EXECUTION-LOG.md`.
+![fig7_policy_comparison](../claude_u1/figures/fig7_policy_comparison.png)
 
-## 6. Why this is an outstanding contribution
+**Fig. 1** (`claude_u1/figures/fig7_policy_comparison.png`). Error, coverage, wrong stops and cost proxy for frozen v1 against fixed acquisitions, equal-cost random upgrades, the training mean and U1. “Immediate abstention” is a post-hoc comparator (same decisions, no BSE-high purchase), not frozen v1.
 
-METRIX delivers the required executable proof of concept plus a memorable, visually explainable reliability trace and a rigorous negative result: a cheap cross-detector pair is a strong metrology buy, but cross-detector mask disagreement alone is a weak reliability gate that misses systematic bias. That distinction — separating what extra observation buys from what a reliability signal can actually detect — is useful beyond this dataset and directly serves the challenge's central question of when a microscope has enough evidence.
+- **Versus random:** at equal cost, v1 all-region MAE is 11.32 pp vs 11.27 ± 0.06 pp, so v1 is **not better**. Its accepted-MAE advantage (8.20 pp at coverage 11/12) comes mostly from abstaining on the one gross failure; 7/11 acceptances are wrong at 5 pp.
+- **Versus fixed acquisitions and the sanity baseline:** v1 is lower than always-low (15.67), always-high (14.41, at 6.4× the cost) and the training mean (14.26). The low-dwell pair alone gives 11.30 pp at half the v1 cost; the best fixed choice is calibrated SE-low (10.19 pp).
+
+## 7. Failure analysis: when extra observations help and when they do not
+
+![fig4_failures](../claude_u1/figures/fig4_failures.png)
+
+**Fig. 2** (`claude_u1/figures/fig4_failures.png`). Wrong stops: agreement despite error, shared error, the gross failure, per-specimen error.
+
+- **Shared bias is invisible to the gate.** All 4 Q980_9h_AC ROIs are accepted and all 4 exceed 5 pp (accepted MAE 13.11 pp); e.g. Q980_9h_AC_Detail_Vilella is accepted with a 20.9 pp error.
+- **The gate does catch the gross failure.** AsCast_Detail_Nital (D_low 0.925, D_high 0.924) is escalated, then abstained, which avoids accepting a 40.5 pp error. It is the only REQUEST in the frozen run.
+- **Extra observation rarely helps.** Retrospectively, adding BSE-high improved |error| by mean +0.84 pp (median +0.09; 7/12 improved; range −0.75 to +7.49) and changed **0/12** 5 pp outcomes at about 12.5× the per-ROI cost. On the one ROI v1 escalated it did not help (−0.16 pp).
+- **Why (U1):** detector agreement cannot reveal an error shared by both detectors (an algebraic identity), and the training-observed bias, 11.6–14.6 pp, exceeds the 5 pp tolerance in every fold. U1 ranges are non-probabilistic and **not** confidence intervals (reference inside the envelope for 10/12 ROIs).
+
+## 8. Contribution
+
+A working, traceable accept / request / abstain loop with replayed acquisition, a complete benchmark against the controls named in the challenge, and a clearly reported negative result: a cheap complementary detector is a better buy than high dwell, but agreement-based reliability gates miss shared specimen bias, so “knowing when to stop” needs information that detector agreement cannot supply.
+
+## 9. Limitations
+
+- n = 3 specimens and 12 ROIs: descriptive statements only, no significance or confidence-interval claims. The outer test was exposed before the freeze, so all outer results are retrospective.
+- Reference annotations are approximate; “error” means disagreement with them. SE-high is never used by v1. Cost is a proxy, not acquisition time or dose. No prospective acquisition test was possible.
+- Uncertainty is reported but not calibrated (R2 PARTIAL); 0/3 specimens reach 5 pp all-region MAE.
+
+## 10. Reproduction
+
+`$env:PYTHONPATH='src'; python scripts/run_outer.py --data data/processed --output results/v1_outer` · `python claude_u1/verify_u1_v101.py` · `python claude_u1/make_figures.py` · `python workbench/serve.py --port 8765` · executed notebooks 01–03. Data: Zenodo doi:10.5281/zenodo.21931379. Code: https://github.com/dFRYXlab/METRIX.
+
+## 11. Claude attribution
+
+Frozen METRIX v1 is deterministic and uses no LLM at runtime (development agents are listed in `docs/AGENT-EXECUTION-LOG.md`). The METRIX-U1 supplement and its corrections, the figure set in `claude_u1/figures/`, the Workbench U1 integration, the Expected Output matrix, this summary and the presentation video were produced with Claude (Anthropic; Opus 5.5, `claude-opus-5-5`, in Claude Code) under owner direction. The Claude usage cost of this work is not verified in this document.
