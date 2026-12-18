@@ -80,7 +80,7 @@ Sources: `results/v1_outer/policies_summary.csv`, `claude_u1/results/u1_comparis
 
 ## 10. Reproduction
 
-`$env:PYTHONPATH='src'; python scripts/run_outer.py --data data/processed --output results/v1_outer` · `python claude_u1/verify_u1_v101.py` · `python claude_u1/make_figures.py` · `python workbench/serve.py --port 8765` · executed notebooks 01–03. Data: Zenodo doi:10.5281/zenodo.21931379. Code: https://github.com/dFRYXlab/METRIX. Deliverables: A0 poster `poster/METRIX-Poster-A0.pdf`; narrated submission video `video/METRIX-submission-1080p.mp4`; figures `claude_u1/figures/`.
+`$env:PYTHONPATH='src'; python scripts/run_outer.py --data data/processed --output results/v1_outer` · `python claude_u1/verify_u1_v101.py` · `python claude_u1/make_figures.py` · `python workbench/serve.py --port 8765` · executed notebooks 01–03. Data: Zenodo doi:10.5281/zenodo.21931379. Code: https://github.com/dFRYXlab/METRIX. Deliverables: A0 poster `poster/METRIX-Poster-A0.pdf`; figures `claude_u1/figures/`.
 
 ## 11. Claude attribution
 

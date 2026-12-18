@@ -23,7 +23,6 @@ It logs every acquisition and its dwell-based cost proxy. The Workbench (`workbe
 
 | Deliverable | Link |
 |---|---|
-| Submission video (narrated, 1080p) | [`video/METRIX-submission-1080p.mp4`](video/METRIX-submission-1080p.mp4) (2 min 09 s, English voice-over; download or open the file, because GitHub does not play repository videos inline) · subtitles [`video/METRIX-submission.srt`](video/METRIX-submission.srt) · earlier cut [`video/METRIX-presentation.mp4`](video/METRIX-presentation.mp4) |
 | Project summary (2 pages) | [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) · [Markdown](docs/PROJECT-SUMMARY.md) |
 | Scientific poster (A0) | [PDF](poster/METRIX-Poster-A0.pdf) · [PNG preview](poster/METRIX-Poster-A0.png) · [editable PPTX](poster/METRIX-Poster-A0.pptx) |
 | Scientific contribution (verified numbers) | [`docs/SCIENTIFIC-CONTRIBUTION.md`](docs/SCIENTIFIC-CONTRIBUTION.md) |
@@ -33,15 +32,13 @@ It logs every acquisition and its dwell-based cost proxy. The Workbench (`workbe
 | Workbench screenshots (live, real server) | [`workbench/docs/screenshots/final-2026-12-18/`](workbench/docs/screenshots/final-2026-12-18/) |
 | Uncertainty supplement U1 + corrections | [`claude_u1/METRIX-U1.md`](claude_u1/METRIX-U1.md) · [`METRIX-U1-CORRECTIONS-v1.0.1.md`](claude_u1/METRIX-U1-CORRECTIONS-v1.0.1.md) |
 | METRIX-v2 pre-registered variants (negative result) | [`metrix_v2/RESULTS.md`](metrix_v2/RESULTS.md) · [pre-registration](metrix_v2/PREREGISTRATION.md) |
-| Final acceptance gate | [`docs/FINAL-ACCEPTANCE-GATE-2026-12-18.md`](docs/FINAL-ACCEPTANCE-GATE-2026-12-18.md) |
-| Submission package (draft answers for the owner) | [`docs/SUBMISSION-PACKAGE.md`](docs/SUBMISSION-PACKAGE.md) |
 
 ### Key images
 
 | | |
 |---|---|
-| [![Submission video thumbnail](video/thumbnail.png)](video/METRIX-submission-1080p.mp4) **Submission video.** Click to open the MP4 | [![Poster preview](poster/METRIX-Poster-A0.png)](poster/METRIX-Poster-A0.pdf) **A0 poster.** Click for the PDF |
-| ![Workbench: REQUEST then ABSTAIN](workbench/docs/screenshots/final-2026-12-18/ui2_c_abstain_AsCast_Detail_Nital_1920x1080.png) **Workbench**, live on the real images: the gate catches the gross failure on `AsCast_Detail_Nital` (REQUEST BSE-high, then ABSTAIN) | ![Fig 7 policy comparison](claude_u1/figures/fig7_policy_comparison.png) **Fig. 7** Error, coverage, wrong stops and cost: v1 against fixed acquisitions, equal-cost random, the training mean and U1 |
+| ![Workbench: REQUEST then ABSTAIN](workbench/docs/screenshots/final-2026-12-18/ui2_c_abstain_AsCast_Detail_Nital_1920x1080.png) **Workbench**, live on the real images: the gate catches the gross failure on `AsCast_Detail_Nital` (REQUEST BSE-high, then ABSTAIN) | [![Poster preview](poster/METRIX-Poster-A0.png)](poster/METRIX-Poster-A0.pdf) **A0 poster.** Click for the PDF |
+| ![Fig 7 policy comparison](claude_u1/figures/fig7_policy_comparison.png) **Fig. 7** Error, coverage, wrong stops and cost: v1 against fixed acquisitions, equal-cost random, the training mean and U1 | |
 
 ### Main experimental results (12 held-out ROIs, 3 specimens, tolerance 5 pp)
 
@@ -134,7 +131,7 @@ Claude (Anthropic, Opus 5.5, `claude-opus-5-5`, in Claude Code sessions on 17–
 - the poster, summary and video builds;
 - this README section.
 
-The monetary cost of Claude usage is not verified here; see [`docs/SUBMISSION-PACKAGE.md`](docs/SUBMISSION-PACKAGE.md).
+The monetary cost of Claude usage is not verified here.
 
 ## Figures and Workbench gallery
 
@@ -163,7 +160,7 @@ Several v1.0.0 claims were corrected or withdrawn after an independent re-check:
 
 ## Headline result (frozen METRIX v1, Standard Starter data)
 
-Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces and sensitivity: [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md). **2-page project documentation:** [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) ([Markdown source](docs/PROJECT-SUMMARY.md)). **Presentation:** [`docs/METRIX-Presentation.pdf`](docs/METRIX-Presentation.pdf) ([PowerPoint](docs/METRIX-Presentation.pptx)). Figures (all in `results/v1_outer/`): `error_cost_coverage.png`, `decision_trace.png`, `segmentation_overlays.png`, `risk_coverage.png`, `per_specimen_performance.png`, and `decision_trace_examples.png`.
+Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces and sensitivity: [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md). **2-page project documentation:** [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) ([Markdown source](docs/PROJECT-SUMMARY.md)). Figures (all in `results/v1_outer/`): `error_cost_coverage.png`, `decision_trace.png`, `segmentation_overlays.png`, `risk_coverage.png`, `per_specimen_performance.png`, and `decision_trace_examples.png`.
 
 | Policy | Coverage | All-region MAE (pp) | Accepted MAE (pp) | Accepted IoU | Wrong-stop / all | Wrong-stop / accepted | Total cost proxy |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -179,7 +176,7 @@ Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces a
 - **Negative / weak-gate finding:** the gate misses systematic specimen-level bias. On `Q980_9h_AC` all four accepted regions exceed the 5 pp tolerance (accepted MAE 13.11 pp); wrong-stop remains 0.61 of accepted regions (macro; 0.6364 pooled). D_low AUROC is 0.875, but the nominal ROI-level permutation p-values (one-sided p=0.0242, two-sided 0.0485) are **exploratory/unclustered** and ignore ROI clustering within 3 specimens; specimen-cluster-aware review is descriptive with effective n ≈ 3 specimens (per-specimen AUROC 1.0 / 1.0 / undefined — only 2 of 3 specimens have both classes, and within-specimen discrimination is confounded with ROI type/etchant/magnification; within-specimen stratified permutation p=0.0278 descriptive only; LOSO range 0.833–1.0), and D_low is fragile: AUROC 0.667 excluding the three Nital ROIs, Spearman permutation p=0.109. Cannot claim specimen-generalizable significance. This is **not** a solved reliability model; it is an honest mixed result with a transparent negative result included.
 - **No LLM in the results:** METRIX v1 is deterministic, API-key-free, and spent **$0** on Claude or any paid API. See [`docs/AGENT-EXECUTION-LOG.md`](docs/AGENT-EXECUTION-LOG.md). (This applies to the v1 pipeline only; the later Claude-assisted work of 17–18 Dec is listed under [Claude contribution and attribution](#claude-contribution-and-attribution).)
 
-Supplement (17 Dec 2026, all post-hoc/retrospective, frozen v1 unchanged): [`docs/METRIX-SUPPLEMENTARY-RESULTS.md`](docs/METRIX-SUPPLEMENTARY-RESULTS.md) · [`docs/EXPECTED-OUTPUT-CHECKLIST.md`](docs/EXPECTED-OUTPUT-CHECKLIST.md) · [`docs/REVISED-PLAN-COMPLIANCE.md`](docs/REVISED-PLAN-COMPLIANCE.md) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/AMENDMENTS.md`](docs/AMENDMENTS.md) · [`docs/AWARD-ALIGNMENT.md`](docs/AWARD-ALIGNMENT.md) · notebook [`notebooks/03_METRIX_supplementary.ipynb`](notebooks/03_METRIX_supplementary.ipynb) · Figure Source Package `deliverables/METRIX-Figure-Source-Package.zip` (303 files, 303 manifest rows). An improved label-overlap-fixed copy of the error–cost–coverage figure is at `results/supplementary/figures/error_cost_coverage_v2.png`; the canonical frozen `results/v1_outer/error_cost_coverage.png` was not modified. Extended Dataset status: **HOLD / CONDITIONAL GO, not used** (criteria only in `docs/AMENDMENTS.md`; no download/extraction/processing/training/tuning).
+Supplement (17 Dec 2026, all post-hoc/retrospective, frozen v1 unchanged): [`docs/METRIX-SUPPLEMENTARY-RESULTS.md`](docs/METRIX-SUPPLEMENTARY-RESULTS.md) · [`docs/EXPECTED-OUTPUT-CHECKLIST.md`](docs/EXPECTED-OUTPUT-CHECKLIST.md) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/AMENDMENTS.md`](docs/AMENDMENTS.md) · notebook [`notebooks/03_METRIX_supplementary.ipynb`](notebooks/03_METRIX_supplementary.ipynb) · Figure Source Package `deliverables/METRIX-Figure-Source-Package.zip` (303 files, 303 manifest rows). An improved label-overlap-fixed copy of the error–cost–coverage figure is at `results/supplementary/figures/error_cost_coverage_v2.png`; the canonical frozen `results/v1_outer/error_cost_coverage.png` was not modified. Extended Dataset status: **HOLD / CONDITIONAL GO, not used** (criteria only in `docs/AMENDMENTS.md`; no download/extraction/processing/training/tuning).
 
 > **Outer-test exposure disclosure.** An earlier evaluator-only diagnostic (`scripts/diagnose_views.py`) printed outer-test view predictions and labels for all 12 ROIs. The outer test is therefore **not pristine**. The design was frozen on training-only inner validation **after** that earlier evaluator-only diagnostic had exposed outer predictions and labels; the frozen outer evaluation was then run once. All outer numbers are retrospective/post-hoc, not pristine held-out confirmation; exact provenance chronology (date-only/self-attested where git timestamps are unavailable) is recorded in [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md).
 
@@ -243,14 +240,12 @@ Test suite: the frozen v1 baseline was **33 passed** (11 METRIX tests + 22 start
 | `src/reliable_sem/supp_*.py`, `scripts/supp_*.py` | Supplementary/post-hoc analyses (a)–(h), label-fixed figure copy, Figure Source Package builder, notebook harness |
 | `notebooks/03_METRIX_supplementary.ipynb` | Executable supplementary analyses with real executed outputs |
 | `docs/METRIX-SUPPLEMENTARY-RESULTS.md` | Post-hoc results (a)–(h), negative results, limitations, exact denominators |
-| `docs/EXPECTED-OUTPUT-CHECKLIST.md`, `docs/REVISED-PLAN-COMPLIANCE.md` | Official Expected Output traceability matrix; Revised Plan compliance matrix |
-| `docs/VERIFICATION-REPORT.md`, `docs/AMENDMENTS.md`, `docs/AWARD-ALIGNMENT.md` | Verification evidence; scientific amendments + Extended Dataset conditional-go criteria; evidence-based award alignment |
+| `docs/EXPECTED-OUTPUT-CHECKLIST.md` | Official Expected Output traceability matrix (earlier version; final: `docs/EXPECTED-OUTPUT-MATRIX-FINAL.md`) |
+| `docs/VERIFICATION-REPORT.md`, `docs/AMENDMENTS.md` | Verification evidence; scientific amendments + Extended Dataset conditional-go criteria |
 | `deliverables/METRIX-Figure-Source-Package.zip` | Canonical figure source package (303 files, 303 manifest rows, real SEM panels + masks + labels + plot-ready CSVs) |
 | `docs/v1-freeze.md` | Pre-outer-run freeze record and disclosure |
 | `docs/METRIX-v1-results.md` | Full results tables, per-ROI decision traces, sensitivity, limitations |
 | `docs/PROJECT-SUMMARY.pdf` / `.md` | Rendered 2-page project documentation and Markdown source |
-| `docs/METRIX-Presentation.pptx` / `.pdf` | 11-slide presentation |
-| `docs/VIDEO-SCRIPT.md`, `docs/TALLY-SUBMISSION.md`, `docs/SUBMISSION-PACKAGE.md` | 2:40 video script (17 Dec); Tally form draft answers; field-by-field submission package (18 Dec) |
 | `scripts/build_presentation.py`, `scripts/build_project_summary.py` | Reproducible builders for the presentation and 2-page PDF |
 | `docs/FULL-DATASET-FEASIBILITY.md` | 8-part Extended Track feasibility assessment (not adopted) |
 | `docs/AGENT-EXECUTION-LOG.md` | Free-model/subagent record and Claude $0 ledger (frozen v1 and 17 Dec supplement only) |

@@ -302,4 +302,4 @@ Data: `h_annotation_boundary_summary.csv` (7 policies × 5 perturbations), `h_an
   C:\Python314\python.exe -X utf8 scripts\supp_build_figure_package.py  # deliverables package + ZIP
   C:\Python314\python.exe -X utf8 -m pytest tests -q
   ```
-- **Companion docs:** `docs/VERIFICATION-REPORT.md` (exact test/run/preview evidence), `docs/EXPECTED-OUTPUT-CHECKLIST.md`, `docs/REVISED-PLAN-COMPLIANCE.md`, `docs/AMENDMENTS.md`, `docs/AWARD-ALIGNMENT.md`, `docs/METRIX-v1-results.md` (frozen v1), `deliverables/METRIX-Figure-Source-Package.zip`.
+- **Companion docs:** `docs/VERIFICATION-REPORT.md` (exact test/run/preview evidence), `docs/EXPECTED-OUTPUT-CHECKLIST.md`, `docs/AMENDMENTS.md`, `docs/AWARD-ALIGNMENT.md`, `docs/METRIX-v1-results.md` (frozen v1), `deliverables/METRIX-Figure-Source-Package.zip`.

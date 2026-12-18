@@ -166,17 +166,12 @@ python scripts/supp_build_figure_package.py   # -> deliverables/METRIX-Figure-So
 ## 9. Deliverables and companion files
 
 - `docs/PROJECT-SUMMARY.pdf` and `docs/PROJECT-SUMMARY.md` — rendered 2-page project documentation and editable source
-- `docs/METRIX-Presentation.pptx` and `docs/METRIX-Presentation.pdf` — 11-slide presentation
-- `docs/VIDEO-SCRIPT.md` — 2:40 video script with disclosure footer and recording notes
-- `docs/TALLY-SUBMISSION.md` — Tally form draft answers (repo/doc/presentation links live; video and human-only fields pending)
 - `docs/FULL-DATASET-FEASIBILITY.md` — Extended Track assessment (not adopted; alignment UNCONFIRMED)
 - `docs/AGENT-EXECUTION-LOG.md` — free-model/subagent record and Claude $0 ledger
 - `docs/METRIX-SUPPLEMENTARY-RESULTS.md` — supplementary/post-hoc results (a)–(h): measurement checks, bias/calibration, boundary decomposition, reliability/loso/jackknife, view effects, policy comparison, exact matched controls, replay trace, provenance audit, annotation-boundary sensitivity
 - `docs/EXPECTED-OUTPUT-CHECKLIST.md` — item-by-item 3.19 Official Expected Output traceability matrix + organizer baseline comparison
-- `docs/REVISED-PLAN-COMPLIANCE.md` — Revised Plan compliance matrix (E01–E08, evaluation contract, targets)
 - `docs/VERIFICATION-REPORT.md` — full-suite tests, supplementary verification, replay/provenance, notebook 03 execution, figure package, clean-clone evidence
 - `docs/AMENDMENTS.md` — Scientific Amendments (17 Dec 2026): approved supplementary scope, wording corrections, Extended Dataset HOLD/CONDITIONAL GO criteria (no data used)
-- `docs/AWARD-ALIGNMENT.md` — evidence-based alignment to official award categories (no eligibility claims)
 - `scripts/plot_v1_results.py`, `scripts/plot_v1_scientific.py`, `scripts/supp_plot_fixes.py` — frozen figures and supplementary figures (incl. `results/supplementary/figures/error_cost_coverage_v2.png`; canonical frozen figure untouched)
 - `scripts/supp_run_all.py`, `scripts/supp_build_figure_package.py`, `scripts/run_notebook_03.py` — supplementary pipeline, figure package builder, notebook 03 execution harness
 - `notebooks/02_METRIX_v1_results.ipynb` — frozen results summary, independent metric recomputation, and optional live replay into a temporary directory

@@ -14,3 +14,17 @@ data/processed/
 data/demo/
 results/
 *.zip
+
+# Kept locally, not published (owner request 2026-12-18)
+video/
+docs/SUBMISSION-PACKAGE.md
+docs/TALLY-SUBMISSION.md
+docs/FINAL-ACCEPTANCE-GATE-2026-12-18.md
+docs/qa-evidence/
+docs/AWARD-ALIGNMENT.md
+docs/REVISED-PLAN-COMPLIANCE.md
+docs/VIDEO-SCRIPT.md
+docs/METRIX-Presentation.*
+docs/plan.md
+scripts/build_presentation.py
+claude_u1/figures/.mask_cache.npz

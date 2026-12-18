@@ -177,7 +177,7 @@ CONTENT = [
           "\u00b7 `python claude_u1/verify_u1_v101.py` \u00b7 `python claude_u1/make_figures.py` \u00b7 "
           "`python workbench/serve.py --port 8765` \u00b7 executed notebooks 01\u201303. Data: Zenodo "
           "doi:10.5281/zenodo.21931379. Code: " + REPO + ". Deliverables: A0 poster `poster/METRIX-Poster-A0.pdf`; "
-          "narrated submission video `video/METRIX-submission-1080p.mp4`; figures `claude_u1/figures/`."),
+          "figures `claude_u1/figures/`."),
     ("h", "11. Claude attribution"),
     ("p", "Frozen METRIX v1 is deterministic and uses no LLM at runtime (development agents are listed in "
           "`docs/AGENT-EXECUTION-LOG.md`). The METRIX-U1 supplement and its corrections, the figure set in "
