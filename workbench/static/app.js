@@ -13,7 +13,9 @@ const state = {
   replay: null,
   activeView: null,
   activeMaskView: null,
+  // zoom/pan shared by the Observation and Segmentation viewers; tx/ty are fractions of the viewer size
   zoom: { scale: 1, tx: 0, ty: 0 },
+  compare: false,
   overlayOpacity: 0.55,
   evalEnabled: false,
   evaluation: null,
@@ -222,6 +224,7 @@ function setTab(tab, syncUrl = true) {
   if (tab === 'benchmark' || tab === 'about') { ensureBenchmark(); }
   if (tab === 'about') renderAbout();
   if (tab === 'u1') renderU1();
+  if (tab === 'workbench') requestAnimationFrame(() => fitViewports());
   if (syncUrl) syncUrlState();
 }
 
@@ -263,9 +266,9 @@ function bindStaticEvents() {
   // delegated workbench controls
   document.addEventListener('click', (e) => {
     const obsChip = e.target.closest('[data-obs-view]');
-    if (obsChip && !obsChip.disabled) { state.activeView = obsChip.dataset.obsView; renderObservation(); return; }
+    if (obsChip && !obsChip.disabled) { state.activeView = obsChip.dataset.obsView; state.compare = false; renderObservation(); applyZoom(); return; }
     const segChip = e.target.closest('[data-seg-view]');
-    if (segChip && !segChip.disabled) { state.activeMaskView = segChip.dataset.segView; renderSegmentation(); return; }
+    if (segChip && !segChip.disabled) { state.activeMaskView = segChip.dataset.segView; renderSegmentation(); applyZoom(); return; }
     const openBtn = e.target.closest('[data-open-roi]');
     if (openBtn) { setTab('workbench'); selectRoi(openBtn.dataset.openRoi, { replay: 'full' }); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const benchBtn = e.target.closest('[data-bench-policy]');
@@ -289,34 +292,51 @@ function bindStaticEvents() {
       const layer = $('#seg-layer'); if (layer) layer.style.setProperty('--overlay-opacity', String(state.overlayOpacity));
     }
   });
-  // zoom controls
+  // zoom controls (synchronized Observation + Segmentation viewers)
   $('#zoom-in').addEventListener('click', () => zoomBy(1.25));
   $('#zoom-out').addEventListener('click', () => zoomBy(0.8));
   $('#zoom-reset').addEventListener('click', () => resetZoom(true));
+  $('#btn-compare').addEventListener('click', () => toggleCompare());
   ['obs-viewport', 'seg-viewport'].forEach((id) => {
     const vp = document.getElementById(id);
     vp.addEventListener('wheel', (e) => {
       if (!hasViewerImage()) return;
       e.preventDefault();
-      zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+      zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, vp, e.clientX, e.clientY);
     }, { passive: false });
     vp.addEventListener('dblclick', () => resetZoom(true));
     vp.addEventListener('pointerdown', (e) => {
-      if (!hasViewerImage()) return;
-      vp.setPointerCapture(e.pointerId);
+      if (!hasViewerImage() || e.button !== 0) return;
+      try { vp.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events may have no active pointer */ }
       vp.classList.add('dragging');
-      state._drag = { x: e.clientX, y: e.clientY, tx: state.zoom.tx, ty: state.zoom.ty };
+      state._drag = { x: e.clientX, y: e.clientY, tx: state.zoom.tx, ty: state.zoom.ty, w: vp.clientWidth || 1, h: vp.clientHeight || 1 };
     });
     vp.addEventListener('pointermove', (e) => {
       if (!state._drag) return;
-      state.zoom.tx = state._drag.tx + (e.clientX - state._drag.x);
-      state.zoom.ty = state._drag.ty + (e.clientY - state._drag.y);
+      state.zoom.tx = state._drag.tx + (e.clientX - state._drag.x) / state._drag.w;
+      state.zoom.ty = state._drag.ty + (e.clientY - state._drag.y) / state._drag.h;
+      clampPan();
       applyZoom();
     });
     const endDrag = () => { state._drag = null; vp.classList.remove('dragging'); };
     vp.addEventListener('pointerup', endDrag);
     vp.addEventListener('pointercancel', endDrag);
+    vp.addEventListener('lostpointercapture', endDrag);
   });
+  // keyboard: 1/2/3 select acquired detector view, +/- zoom, F fit, C compare (ignored while typing in a form field)
+  document.addEventListener('keydown', (e) => {
+    if (state.tab !== 'workbench' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+    const order = ['bse_low', 'se_low', 'bse_high'];
+    if (['1', '2', '3'].includes(e.key)) {
+      const v = order[Number(e.key) - 1];
+      if (state.replay && (state.replay.acquired || []).includes(v)) { state.activeView = v; state.activeMaskView = v; state.compare = false; renderObservation(); renderSegmentation(); applyZoom(); }
+    } else if (e.key === '+' || e.key === '=') zoomBy(1.25);
+    else if (e.key === '-' || e.key === '_') zoomBy(0.8);
+    else if (e.key === 'f' || e.key === 'F' || e.key === '0') resetZoom(true);
+    else if (e.key === 'c' || e.key === 'C') toggleCompare();
+  });
+  window.addEventListener('resize', () => fitViewports());
 }
 
 function hasViewerImage() { return Boolean(state.activeView && state.replay && (state.replay.acquired || []).includes(state.activeView)); }
@@ -324,16 +344,57 @@ function resetZoom(render = true) {
   state.zoom = { scale: 1, tx: 0, ty: 0 };
   if (render) applyZoom();
 }
-function zoomBy(factor) {
-  state.zoom.scale = Math.min(8, Math.max(1, state.zoom.scale * factor));
-  if (state.zoom.scale === 1) { state.zoom.tx = 0; state.zoom.ty = 0; }
+function clampPan() {
+  // keep the zoomed image covering the viewer (no panning at fit scale)
+  const lim = (state.zoom.scale - 1) / 2;
+  state.zoom.tx = Math.max(-lim, Math.min(lim, state.zoom.tx));
+  state.zoom.ty = Math.max(-lim, Math.min(lim, state.zoom.ty));
+}
+function zoomBy(factor, vp = null, cx = null, cy = null) {
+  const s0 = state.zoom.scale;
+  const s1 = Math.min(8, Math.max(1, s0 * factor));
+  if (vp && cx !== null && !state.compare) {
+    // zoom about the cursor: keep the image point under the pointer fixed
+    const rect = vp.getBoundingClientRect();
+    const qx = (cx - rect.left) / (rect.width || 1) - 0.5;
+    const qy = (cy - rect.top) / (rect.height || 1) - 0.5;
+    state.zoom.tx = qx - (s1 / s0) * (qx - state.zoom.tx);
+    state.zoom.ty = qy - (s1 / s0) * (qy - state.zoom.ty);
+  } else {
+    state.zoom.tx *= s1 / s0; state.zoom.ty *= s1 / s0;
+  }
+  state.zoom.scale = s1;
+  clampPan();
   applyZoom();
 }
 function applyZoom() {
   const { scale, tx, ty } = state.zoom;
-  const transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
-  ['obs-layer', 'seg-layer'].forEach((id) => { const el = document.getElementById(id); if (el) el.style.transform = transform; });
+  const targets = [];
+  const obsLayer = document.getElementById('obs-layer');
+  if (obsLayer && !obsLayer.classList.contains('compare')) targets.push(obsLayer);
+  $$('#obs-layer .cmp-inner').forEach((el) => targets.push(el));
+  const segLayer = document.getElementById('seg-layer'); if (segLayer) targets.push(segLayer);
+  targets.forEach((el) => {
+    el.style.transform = `translate(${(tx * el.clientWidth).toFixed(2)}px, ${(ty * el.clientHeight).toFixed(2)}px) scale(${scale})`;
+  });
+  ['obs-viewport', 'seg-viewport'].forEach((id) => { const vp = document.getElementById(id); if (vp) vp.classList.toggle('zoomed', scale > 1.0001); });
   const ro = $('#zoom-readout'); if (ro) ro.textContent = scale.toFixed(2) + '×';
+}
+function toggleCompare(force) {
+  const n = state.replay ? (state.replay.acquired || []).length : 0;
+  state.compare = typeof force === 'boolean' ? force : !state.compare;
+  if (n < 2) state.compare = false;
+  renderObservation();
+  applyZoom();
+}
+/* Size both SEM viewers to the remaining viewport height so the full image is visible without scrolling. */
+function fitViewports() {
+  const vp = document.getElementById('obs-viewport');
+  if (!vp || state.tab !== 'workbench' || !vp.offsetParent) return;
+  const top = vp.getBoundingClientRect().top + window.scrollY;
+  const h = Math.max(240, Math.floor(window.innerHeight - top - 10));
+  document.documentElement.style.setProperty('--vp-max', h + 'px');
+  applyZoom();
 }
 
 /* =====================================================================================
@@ -504,6 +565,7 @@ function renderAll() {
   renderFlow();
   if (state.tab === 'dataset') renderDataset();
   if (state.tab === 'u1') renderU1();
+  fitViewports();
   applyZoom();
 }
 
@@ -514,7 +576,8 @@ function renderToolbar() {
   const roiMeta = state.rois.find((x) => x.roi === state.roi);
   const foldMeta = $('#roi-fold-meta');
   if (roiMeta) {
-    foldMeta.innerHTML = `<b>Held-out fold: ${esc(roiMeta.held_out_fold)}</b> · training specimens: ${esc(roiMeta.training_specimens.join(', '))} · SE offset ${fmtOffset(roiMeta.se_offset_pp)} pp<br>Method ${esc(roiMeta.method)} · ${esc(roiMeta.result_version)} · ${roiMeta.width}×${roiMeta.height} px crop (no physical scale)`;
+    foldMeta.innerHTML = `<b>Held-out fold: ${esc(roiMeta.held_out_fold)}</b> · train: ${esc(roiMeta.training_specimens.join(', '))} · SE offset ${fmtOffset(roiMeta.se_offset_pp)} pp<span class="tm-extra"> · ${esc(roiMeta.method)} · ${esc(roiMeta.result_version)} · ${roiMeta.width}×${roiMeta.height} px (no physical scale)</span>`;
+    foldMeta.title = `Held-out fold ${roiMeta.held_out_fold}; training specimens ${roiMeta.training_specimens.join(', ')}; SE offset ${fmtOffset(roiMeta.se_offset_pp)} pp; method ${roiMeta.method}; ${roiMeta.result_version}; ${roiMeta.width}×${roiMeta.height} px crop (no physical scale)`;
   } else foldMeta.textContent = '';
   const cb = $('#eval-toggle');
   const canEval = Boolean(m.evaluation_enabled && state.replay && state.replay.state === 'decided');
@@ -541,7 +604,7 @@ function setLayerImages(layerEl, images, key) {
 function renderObservation() {
   const r = state.replay;
   const chipsEl = $('#obs-chips'); const layer = $('#obs-layer'); const empty = $('#obs-empty'); const cap = $('#obs-caption'); const tag = $('#obs-tag');
-  if (!r) { chipsEl.innerHTML = ''; layer.innerHTML = ''; layer.dataset.key = ''; empty.classList.remove('hidden'); empty.innerHTML = '<div class="big">◎</div><div>Loading replay state…</div>'; cap.textContent = ''; tag.textContent = ''; return; }
+  if (!r) { chipsEl.innerHTML = ''; layer.className = 'zoom-layer'; state.compare = false; layer.innerHTML = ''; layer.dataset.key = ''; empty.classList.remove('hidden'); empty.innerHTML = '<div class="big">◎</div><div>Loading replay state…</div>'; cap.textContent = ''; tag.textContent = ''; return; }
   const acquired = r.acquired || [];
   if (!state.activeView || !acquired.includes(state.activeView)) state.activeView = acquired.length ? (r.displayed_mask && r.displayed_mask.view && acquired.includes(r.displayed_mask.view) ? r.displayed_mask.view : acquired[acquired.length - 1]) : null;
   chipsEl.innerHTML = r.views_status.map((v) => {
@@ -549,8 +612,13 @@ function renderObservation() {
     const active = isAcq && state.activeView === v.view;
     let st;
     if (isAcq) st = '✓ acquired'; else if (v.status === 'requested') st = 'requested'; else if (!v.in_frozen_v1) st = 'N/A'; else if (v.view === 'se_low') st = 'pending'; else st = 'not acquired';
-    return `<button type="button" class="chip ${active ? 'active' : ''}" data-obs-view="${esc(v.view)}" ${isAcq ? '' : 'disabled'} title="${esc(v.role_text)}">${esc(v.view_label)} <span class="st">${st}</span></button>`;
+    const key = { bse_low: '1', se_low: '2', bse_high: '3' }[v.view];
+    return `<button type="button" class="chip ${active && !state.compare ? 'active' : ''}" data-obs-view="${esc(v.view)}" ${isAcq ? '' : 'disabled'} title="${esc(v.role_text)}${key && isAcq ? ' · key ' + key : ''}">${esc(v.view_label)} <span class="st">${st}</span></button>`;
   }).join('');
+  const cmpBtn = $('#btn-compare');
+  if (acquired.length < 2) state.compare = false;
+  if (cmpBtn) { cmpBtn.disabled = acquired.length < 2; cmpBtn.setAttribute('aria-pressed', state.compare ? 'true' : 'false'); cmpBtn.title = acquired.length < 2 ? 'Compare needs at least two acquired views' : 'Compare all acquired detector views side by side · key C'; }
+  $('#obs-viewport').classList.toggle('comparing', Boolean(state.compare));
   if (!state.activeView) {
     layer.innerHTML = ''; layer.dataset.key = ''; empty.classList.remove('hidden');
     empty.innerHTML = '<div class="big">◎</div><div>No view acquired yet.<br>Press <b>Start replay</b> to acquire BSE-low.</div>';
@@ -559,6 +627,23 @@ function renderObservation() {
     return;
   }
   const obs = (r.observations || []).find((o) => o.view === state.activeView);
+  if (state.compare) {
+    // side-by-side detector comparison: every acquired view, same synchronized zoom/pan
+    const key = 'cmp|' + state.sid + '|' + acquired.join(',') + `|${r.epoch}|${r.state_version}`;
+    if (state.lastObsSrc !== key) {
+      state.lastObsSrc = key;
+      layer.className = `zoom-layer compare n${acquired.length}`;
+      layer.style.transform = '';
+      layer.innerHTML = acquired.map((v) => {
+        const o = (r.observations || []).find((x) => x.view === v) || {};
+        return `<div class="cmp-cell"><div class="cmp-inner"><img src="/api/replay/${state.sid}/image/${v}.png?e=${r.epoch}&s=${r.state_version}" alt="${esc(o.view_label || v)} acquired observation" draggable="false"></div><span class="cmp-label">${esc(o.view_label || v)}${o.dwell_us !== undefined ? ' · ' + esc(o.dwell_us) + ' µs' : ''}</span></div>`;
+      }).join('');
+    }
+    empty.classList.add('hidden');
+    cap.innerHTML = `<b>Detector comparison:</b> ${acquired.length} acquired views side by side (${acquired.map((v) => esc(((r.observations || []).find((x) => x.view === v) || {}).view_label || v)).join(' · ')}), synchronized zoom/pan. Only acquired views are shown; SE-high is not part of frozen v1. Press <b>Compare</b> again (or key C) for the single-view viewer.`;
+    return;
+  }
+  layer.className = 'zoom-layer';
   const src = `/api/replay/${state.sid}/image/${state.activeView}.png?e=${r.epoch}&s=${r.state_version}`;
   if (state.lastObsSrc !== src) {
     state.lastObsSrc = src;
@@ -654,7 +739,7 @@ function renderMeasurement() {
   if (dm.available && dm.is_accepted_mask) maskLine = `Displayed segmentation: <b>${esc(dm.view_label)} Otsu mask</b> (mask area ${fpct(dm.mask_area_fraction)} — not the fused ${fpct(dm.fused_measurement_fraction)} measurement).`;
   else if (dm.available) maskLine = `Displayed mask: <b>${esc(dm.view_label)} Otsu mask</b> — inspection only, no accepted segmentation.`;
   else maskLine = 'Displayed mask: none yet.';
-  body += `<div class="rule-box">${maskLine}<br><span class="muted">Cost so far: <b>${fcost(r.cost.cumulative_cost_proxy)}</b> proxy units over ${(r.acquired || []).length} distinct view(s). ${esc(r.cost.note)}</span></div>`;
+  body += `<div class="rule-box">${maskLine}<br><span class="muted">Cost proxy so far: <b>${fcost(r.cost.cumulative_cost_proxy)}</b> over ${(r.acquired || []).length} distinct view(s). ${esc(r.cost.note)}</span></div>`;
   host.innerHTML = body;
 }
 
@@ -719,7 +804,7 @@ function renderDecision() {
     kv = `<dt>Reason code</dt><dd><span class="mono">${esc(d.reason)}</span><br><span class="tiny muted">${esc(d.reason_note || '')}</span></dd>
       <dt>Stage</dt><dd><span class="mono">${esc(d.stage)}</span> · disputed gate: D_low = <b>${fnum(d.D_at_stop, 4)}</b> vs T = ${fnum(d.threshold, 2)}</dd>
       <dt>Acquired</dt><dd class="mono">${esc((d.requested || []).join(' → '))}</dd>
-      <dt>Next action</dt><dd><b class="warn">Acquire BSE-high</b> (requested; cost ${fcost((roiMetaCost('bse_high')))} proxy units if acquired)</dd>
+      <dt>Next action</dt><dd><b class="warn">Acquire BSE-high</b> (requested; cost proxy ${fcost((roiMetaCost('bse_high')))} if acquired)</dd>
       <dt>Withholding</dt><dd>Stage-1 candidate fractions are withheld while unresolved — not an accepted measurement.</dd>`;
   } else if (d.action === 'ACCEPT') {
     heroCls = 'ACCEPT'; icon = ACTION_ICON.ACCEPT; word = 'ACCEPT'; badgeCls = 'green'; badgeText = 'final';

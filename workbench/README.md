@@ -13,6 +13,13 @@ No static mockup, no fabricated values, no LLM/API calls, no login/payment/datab
 > - Image panels are larger, and the decorative styling is calmer.
 > - Bug fixed: ROI Prev/Next/select were never re-enabled after the first load.
 > - Screenshots at 1920×1080, 1366×768 and 1024×768: `docs/screenshots/final-2026-12-18/ui_*.png`.
+> - **Final pass (10:25 ICT):**
+>   - The SEM viewers are sized to fit the window at 1920×1080, 1366×768 and 1024×768.
+>   - Zoom and pan are shared between both viewers: mouse-wheel zoom, drag-pan and a **Fit** button.
+>   - A **Compare** button shows every acquired detector view side by side.
+>   - Keyboard shortcuts: `1`/`2`/`3` switch views, `+`/`−` zoom, `F`/`0` fit, `C` compare.
+>   - The final-decision gate label now names the correct stage (D_low at Stage 1, D_high at Stage 2). This changes the text only; decisions are unchanged.
+>   - Screenshots: `docs/screenshots/final-2026-12-18/ui2_*.png`.
 
 ## 1. Launch — one command
 

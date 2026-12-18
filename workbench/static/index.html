@@ -15,7 +15,7 @@
       </div>
       <div>
         <div class="brand-title">METRIX <span class="brand-sub">SEM Metrology Workbench</span></div>
-        <div class="brand-tagline">Reliability-aware eutectic-carbide area fraction · accept / request / abstain · cost-aware observation replay</div>
+        <div class="brand-tagline">eutectic-carbide area fraction (%) · ACCEPT / REQUEST / ABSTAIN · cost proxy</div>
       </div>
     </div>
     <div class="topbar-meta">
@@ -66,23 +66,18 @@
       <!-- ============================= WORKBENCH ============================= -->
       <section class="tab" id="tab-workbench">
         <div class="roi-toolbar">
-          <div class="field">
-            <label for="roi-select">Specimen / ROI (12 standard registered ROIs)</label>
-            <select id="roi-select" aria-label="Select ROI"></select>
-          </div>
-          <div class="field">
-            <label>Navigate</label>
-            <div style="display:flex;gap:5px;">
-              <button class="btn small ghost" id="btn-prev-roi" type="button" title="Previous ROI">◀ Prev</button>
-              <button class="btn small ghost" id="btn-next-roi" type="button" title="Next ROI">Next ▶</button>
-            </div>
+          <div class="field field-inline">
+            <label for="roi-select" title="Specimen / ROI (12 standard registered ROIs)">ROI</label>
+            <select id="roi-select" aria-label="Select specimen / ROI (12 standard registered ROIs)"></select>
+            <button class="btn small ghost" id="btn-prev-roi" type="button" title="Previous ROI" aria-label="Previous ROI">◀</button>
+            <button class="btn small ghost" id="btn-next-roi" type="button" title="Next ROI" aria-label="Next ROI">▶</button>
           </div>
           <div class="toolbar-meta" id="roi-fold-meta"></div>
           <div class="toolbar-spacer"></div>
           <label class="toggle" id="eval-toggle-label" title="Evaluation mode is retrospective and available only after the decision is final">
             <input type="checkbox" id="eval-toggle" disabled>
             <span class="track"></span>
-            <span class="toggle-label">Evaluation mode <span class="small muted">(retrospective only)</span></span>
+            <span class="toggle-label">Evaluation mode <span class="small muted">(retrospective)</span></span>
           </label>
         </div>
 
@@ -105,11 +100,12 @@
                 <button class="icon-btn" id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out">−</button>
                 <span class="zoom-readout" id="zoom-readout">1.00×</span>
                 <button class="icon-btn" id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in">+</button>
-                <button class="icon-btn" id="zoom-reset" type="button" title="Reset zoom / pan" aria-label="Reset zoom">⟲</button>
+                <button class="icon-btn text-btn" id="zoom-reset" type="button" title="Fit image to view (reset zoom and pan) · key F" aria-label="Fit to view">Fit</button>
+                <button class="icon-btn text-btn" id="btn-compare" type="button" title="Compare all acquired detector views side by side · key C" aria-pressed="false">Compare</button>
               </div>
             </div>
             <div class="chips" id="obs-chips" role="tablist" aria-label="Acquired observation views"></div>
-            <div class="viewport" id="obs-viewport" title="Wheel: zoom · drag: pan · double-click: reset">
+            <div class="viewport" id="obs-viewport" title="Wheel: zoom at cursor · drag: pan (when zoomed) · double-click: fit · keys 1/2/3: view, +/−: zoom, F: fit">
               <div class="viewport-tag" id="obs-tag"></div>
               <div class="zoom-layer" id="obs-layer"></div>
               <div class="viewport-empty" id="obs-empty"><div class="big">◎</div><div>No view acquired yet.<br>Press <b>Start replay</b> to acquire BSE-low.</div></div>
@@ -120,17 +116,17 @@
           <!-- segmentation -->
           <div class="panel" id="seg-panel">
             <div class="panel-head">
-              <h2>Segmentation overlay <span class="sub">Otsu mask of an acquired view</span></h2>
+              <h2>Segmentation overlay <span class="sub">Otsu mask · synced zoom</span></h2>
               <span class="badge grey" id="seg-badge">—</span>
             </div>
             <div class="chips" id="seg-chips" role="tablist" aria-label="Acquired segmentation masks"></div>
-            <div class="viewport" id="seg-viewport" title="Wheel: zoom · drag: pan · double-click: reset">
+            <div class="viewport" id="seg-viewport" title="Wheel: zoom at cursor · drag: pan (when zoomed) · double-click: fit (synchronized with Observation)">
               <div class="viewport-tag" id="seg-tag"></div>
               <div class="zoom-layer" id="seg-layer"></div>
               <div class="viewport-empty" id="seg-empty"><div class="big">▦</div><div>No acquired frame to segment yet.</div></div>
             </div>
             <div class="overlay-row">
-              <span><span class="legend-swatch"></span>carbide mask tint</span>
+              <label for="overlay-opacity"><span class="legend-swatch"></span>mask opacity</label>
               <input type="range" id="overlay-opacity" min="0" max="100" value="55" aria-label="Mask overlay opacity">
               <span id="overlay-opacity-val" class="mono">55%</span>
             </div>

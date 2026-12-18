@@ -1191,7 +1191,8 @@ class ObservationEngine:
             "D_at_stop": float(dec.get("risk_at_stop_pp", float("nan"))) / 100.0,
             "threshold": threshold,
             "trigger": (
-                f"D_high = {float(dec.get('risk_at_stop_pp', float('nan'))) / 100.0:.4f} "
+                ("D_low" if dec.get("stop_stage") == "low+se" else "D_high")
+                + f" = {float(dec.get('risk_at_stop_pp', float('nan'))) / 100.0:.4f} "
                 + ("<= " if dec.get("accepted") else "> ")
                 + f"T = {threshold:.2f} -> {action}"
             ),
