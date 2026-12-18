@@ -1,6 +1,7 @@
 # METRIX-U1: what SEM agreement can and cannot certify
 
 **Method:** METRIX-U1 v1.0.0 (experimental; Claude-authored). **Branch:** `claude/metrix-u1` (worktree `G:\michack3-u1`), based on frozen `5b8a26e`.
+**Owner decision (2026-12-18 07:52 ICT):** project owner replied "Approve as supplement" to: *Approve U1 as a supplementary uncertainty report next to frozen v1?* Scope: U1 is a supplementary uncertainty report and identifiability/value-of-observation finding. Frozen METRIX v1 stays the primary method and primary decision policy; U1 does not replace it.
 **Status:** retrospective/exploratory. The outer test was exposed before the v1 freeze, so these results are not pristine external validation.
 **Frozen v1 engine and canonical artefacts:** not modified. U1 calls the v1 fitting code read-only, and its Stage-1 estimate reproduces frozen `METRIX_pair` exactly (max |Δ| = 0.0).
 **Pre-registration:** `PREREGISTRATION.md`, committed in `8fa60d0` before the U1 outer run.

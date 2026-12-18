@@ -5,12 +5,12 @@
   "branch": "claude/metrix-u1",
   "base_frozen_commit": "5b8a26e",
   "preregistration_commit": "8fa60d0 (spec + code committed before U1 outer run)",
-  "results_commit": "b402d95",
+  "results_commit": "committed with the approval-record commit (results/ is gitignored repo-wide; force-added). b402d95 contained code+note only.",
   "manifest_commit": "see git log (commit after b402d95)",
   "frozen_artifacts_modified": false,
   "frozen_repo_head_after": "5b8a26e (clean)",
   "workbench_head_after": "d9e1d9b",
-  "decision_gate": "GO FOR SUPPLEMENTARY INTEGRATION (scope: U1 uncertainty report + identifiability/VOI findings alongside frozen v1; NOT a replacement for the v1 decision policy). Owner approval required.",
+  "decision_gate": "GO FOR SUPPLEMENTARY INTEGRATION",
   "output_paths": {
     "evidence_note": "claude_u1/METRIX-U1.md",
     "preregistration": "claude_u1/PREREGISTRATION.md",
@@ -112,7 +112,7 @@
     "That the Q980_9h_AC error is physically caused by a specific shared-bias mechanism.",
     "That combining U1 with mask disagreement D is validated (not pre-registered)."
   ],
-  "implementation_status": "complete",
+  "implementation_status": "complete; approved as supplement",
   "validation_status": "unit+falsification tests pass; retrospective outer run complete; independent Codex verification pending",
   "model": {
     "id": "claude-opus-5-5",
@@ -123,5 +123,12 @@
     "new_messages_api_calls": 0,
     "ledger_total_usd": 0.006508,
     "note": "No runner calls this session; Claude Code session usage not metered by project ledger."
+  },
+  "owner_decision": {
+    "timestamp": "2026-12-18 07:52 ICT",
+    "verbatim_reply": "Approve as supplement",
+    "question": "Approve U1 as a supplementary uncertainty report next to frozen v1?",
+    "scope": "Supplementary uncertainty report + identifiability/VOI findings alongside frozen METRIX v1. Frozen v1 remains the primary method and primary decision policy; U1 does not replace it.",
+    "not_yet_done": "Not merged into any main branch and not pushed; merge target and push require separate owner instruction."
   }
 }
