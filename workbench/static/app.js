@@ -501,6 +501,7 @@ function renderAll() {
   renderEvaluation();
   renderExport();
   renderSidebar();
+  renderFlow();
   if (state.tab === 'dataset') renderDataset();
   if (state.tab === 'u1') renderU1();
   applyZoom();
@@ -508,6 +509,8 @@ function renderAll() {
 
 function renderToolbar() {
   const m = state.meta; if (!m) return;
+  // re-enable ROI navigation once a request finishes (setBusy(true) disables it; finally blocks only reset state.busy)
+  ['#btn-prev-roi', '#btn-next-roi', '#roi-select'].forEach((sel) => { const el = $(sel); if (el) el.disabled = Boolean(state.busy); });
   const roiMeta = state.rois.find((x) => x.roi === state.roi);
   const foldMeta = $('#roi-fold-meta');
   if (roiMeta) {
@@ -952,6 +955,59 @@ function renderExport() {
         <a class="btn" href="${jsonHref}" download>⬇ JSON</a>
       </div>
     </div>`;
+}
+
+/* Sequential workflow strip + view-state chips (reflects the real server-side replay state only). */
+function renderFlow() {
+  const host = $('#flow-strip'); if (!host) return;
+  const r = state.replay;
+  if (!r) { host.innerHTML = '<div class="loading-line"><span class="spinner"></span>Loading replay state…</div>'; return; }
+  const acq = r.acquired || [];
+  const hist = r.history || [];
+  const h1 = hist.find((h) => h.view === 'se_low') || null;
+  const h2 = hist.find((h) => h.view === 'bse_high') || null;
+  const d1 = h1 && h1.decision ? h1.decision : null;
+  const ev1 = h1 && h1.evidence ? h1.evidence : null;
+  const ev2 = h2 && h2.evidence ? h2.evidence : null;
+  const d2 = h2 && h2.decision ? h2.decision : null;
+  const T = thresholdText();
+  const act = (a) => `<b class="${a === 'ACCEPT' ? 'good' : (a === 'ABSTAIN' ? 'bad' : 'warn')}">${esc(a)}</b>`;
+  const steps = [];
+  // 1. initial observations
+  if (acq.includes('se_low')) steps.push(['done', 'Initial observations', 'BSE-low ✓ · SE-low ✓']);
+  else if (acq.includes('bse_low')) steps.push(['current', 'Initial observations', 'BSE-low ✓ · SE-low next']);
+  else steps.push(['current', 'Initial observations', 'nothing acquired yet']);
+  // 2. measurement (Stage-1 candidate)
+  if (!h1) steps.push(['pending', 'Measurement', 'after SE-low']);
+  else if (d1 && d1.action === 'ACCEPT') steps.push(['done', 'Measurement', 'Stage-1 fused fraction']);
+  else steps.push(['done', 'Measurement', 'Stage-1 candidate withheld']);
+  // 3. reliability
+  if (ev1 && isNum(ev1.D_low)) steps.push([ev1.gate_passed === false ? 'flag' : 'done', 'Reliability', `D_low ${fnum(ev1.D_low, 4)} ${ev1.gate_passed === false ? '&gt;' : '≤'} T ${esc(T)}`]);
+  else steps.push(['pending', 'Reliability', 'D_low after SE-low']);
+  // 4. decision (Stage-1 gate)
+  if (d1) steps.push([d1.action === 'ACCEPT' ? 'done' : 'flag', 'Decision', `Stage 1: ${act(d1.action)}`]);
+  else steps.push(['pending', 'Decision', 'Stage-1 gate']);
+  // 5. additional acquisition
+  if (d1 && d1.action === 'ACCEPT') steps.push(['skipped', 'Additional acquisition', 'not needed — BSE-high not acquired']);
+  else if (acq.includes('bse_high')) steps.push(['done', 'Additional acquisition', 'BSE-high ✓ acquired']);
+  else if (d1 && d1.action === 'REQUEST') steps.push(['current', 'Additional acquisition', 'BSE-high requested']);
+  else steps.push(['pending', 'Additional acquisition', 'only if D_low &gt; T']);
+  // 6. updated result
+  if (d1 && d1.action === 'ACCEPT') steps.push(['done', 'Updated result', `final = Stage 1 ${act('ACCEPT')}`]);
+  else if (d2) steps.push([d2.action === 'ACCEPT' ? 'done' : 'flag', 'Updated result', `D_high ${ev2 && isNum(ev2.D_high) ? fnum(ev2.D_high, 4) : 'N/A'} → ${act(d2.action)}`]);
+  else steps.push(['pending', 'Updated result', 'Stage-2 gate']);
+  const strip = steps.map((s, i) => `<li class="flow-step ${s[0]}"><span class="fs-num">${s[0] === 'done' ? '✓' : (s[0] === 'skipped' ? '–' : i + 1)}</span><span class="fs-txt"><span class="fs-name">${esc(s[1])}</span><span class="fs-detail">${s[2]}</span></span></li>`).join('<li class="flow-arrow" aria-hidden="true">→</li>');
+  const chipState = (v) => {
+    if (v.status === 'acquired') return ['acq', 'Acquired'];
+    if (v.status === 'requested') return ['req', 'Requested'];
+    if (!v.in_frozen_v1) return ['na', 'N/A in frozen v1'];
+    return ['not', 'Not acquired'];
+  };
+  let chips = (r.views_status || []).map((v) => { const [c, t] = chipState(v); return `<span class="vs-chip ${c}" title="${esc(v.role_text || '')}">${esc(v.view_label)} · ${t}</span>`; }).join('');
+  if (state.evalEnabled && state.evaluation) chips += '<span class="vs-chip retro" title="Reference annotation shown only in Evaluation mode, after the final decision; never fed to the policy">Reference annotation · Retrospective only</span>';
+  else chips += '<span class="vs-chip off" title="Reference annotations are hidden in observation mode">Reference · hidden (evaluation off)</span>';
+  const final = r.state === 'decided' && r.decision ? `Final: ${act(r.decision.action)}` : (r.state === 'ready' ? 'Ready' : 'In progress');
+  host.innerHTML = `<div class="flow-head"><span class="flow-title">Sequential acquisition</span><span class="flow-final">${final} · cost proxy <b>${fcost(r.cost.cumulative_cost_proxy)}</b></span><span class="vs-row" aria-label="View states">${chips}</span></div><ol class="flow-list">${strip}</ol>`;
 }
 
 function renderSidebar() {

@@ -6,6 +6,14 @@ No static mockup, no fabricated values, no LLM/API calls, no login/payment/datab
 
 ---
 
+
+> **UI update (2026-12-18).** Changes in this pass:
+> - Below 1440 px the sidebar collapses into a horizontal tab bar.
+> - A **Sequential acquisition** strip (Initial observations → Measurement → Reliability → Decision → Additional acquisition → Updated result) is built from the real replay history. It shows per-view state chips: Acquired / Requested / Not acquired / N/A in frozen v1, plus Reference · Retrospective only when Evaluation mode is ON.
+> - Image panels are larger, and the decorative styling is calmer.
+> - Bug fixed: ROI Prev/Next/select were never re-enabled after the first load.
+> - Screenshots at 1920×1080, 1366×768 and 1024×768: `docs/screenshots/final-2026-12-18/ui_*.png`.
+
 ## 1. Launch — one command
 
 From the repository clone `G:\michack3-wb`:
