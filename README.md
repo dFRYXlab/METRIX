@@ -12,56 +12,131 @@ METRIX measures the **eutectic-carbide area fraction** in high-chromium cast iro
 
 **What METRIX does.** METRIX is an offline, deterministic SEM metrology workflow for the official challenge [3.19 "Know when to stop"](https://github.com/DL4EM/michack3-reliable-sem). For each registered region it:
 1. measures the eutectic-carbide area fraction from a cheap BSE-low + SE-low pair;
-2. scores how much the two detectors' masks disagree;
+2. scores how much the two detectors' masks disagree (D = 1 − IoU);
 3. then **ACCEPTs**, **REQUESTs** a high-dwell BSE view, or **ABSTAINs**.
 
 It logs every acquisition and its dwell-based cost proxy. The Workbench (`workbench/`) runs this live on the real images. No API key is needed.
 
+**Bottom line (honest).** The Workbench, decision traces, held-out benchmark and notebooks all work. Frozen METRIX v1 is **not better than equal-cost random upgrades** on all-region error (11.32 vs 11.27 ± 0.06 pp). Most of its acceptances are wrong at 5 pp, because detector agreement cannot see an error that both detectors share. All results are retrospective (n = 3 specimens; the outer test was exposed before the freeze).
+
+### Deliverables
+
 | Deliverable | Link |
 |---|---|
-| Expected Output, requirement by requirement | [`docs/EXPECTED-OUTPUT-MATRIX-FINAL.md`](docs/EXPECTED-OUTPUT-MATRIX-FINAL.md): 8 PASS, 5 PARTIAL; R7 is PASS for "comparison done" and FAIL for "better than random" |
+| Submission video (narrated, 1080p) | [`video/METRIX-submission-1080p.mp4`](video/METRIX-submission-1080p.mp4) (2 min 09 s, English voice-over; download or open the file, because GitHub does not play repository videos inline) · subtitles [`video/METRIX-submission.srt`](video/METRIX-submission.srt) · earlier cut [`video/METRIX-presentation.mp4`](video/METRIX-presentation.mp4) |
+| Project summary (2 pages) | [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) · [Markdown](docs/PROJECT-SUMMARY.md) |
+| Scientific poster (A0) | [PDF](poster/METRIX-Poster-A0.pdf) · [PNG preview](poster/METRIX-Poster-A0.png) · [editable PPTX](poster/METRIX-Poster-A0.pptx) |
+| Scientific contribution (verified numbers) | [`docs/SCIENTIFIC-CONTRIBUTION.md`](docs/SCIENTIFIC-CONTRIBUTION.md) |
+| Expected Output assessment | [`docs/EXPECTED-OUTPUT-MATRIX-FINAL.md`](docs/EXPECTED-OUTPUT-MATRIX-FINAL.md): 15 requirements: 9 PASS, 5 PARTIAL, and R7 (PASS for comparison done, FAIL for superiority over random) |
+| Executed notebooks (stored outputs, 0 errors) | [`01_getting_started.executed.ipynb`](notebooks/01_getting_started.executed.ipynb) · [`02_METRIX_v1_results.executed.ipynb`](notebooks/02_METRIX_v1_results.executed.ipynb) · [`03_METRIX_supplementary.ipynb`](notebooks/03_METRIX_supplementary.ipynb) |
+| SEM results: scientific figures 1–8 | [`claude_u1/figures/`](claude_u1/figures/) · [captions](claude_u1/figures/CAPTIONS.md) · frozen tables [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md) |
+| Workbench screenshots (live, real server) | [`workbench/docs/screenshots/final-2026-12-18/`](workbench/docs/screenshots/final-2026-12-18/) |
+| Uncertainty supplement U1 + corrections | [`claude_u1/METRIX-U1.md`](claude_u1/METRIX-U1.md) · [`METRIX-U1-CORRECTIONS-v1.0.1.md`](claude_u1/METRIX-U1-CORRECTIONS-v1.0.1.md) |
+| METRIX-v2 pre-registered variants (negative result) | [`metrix_v2/RESULTS.md`](metrix_v2/RESULTS.md) · [pre-registration](metrix_v2/PREREGISTRATION.md) |
 | Final acceptance gate | [`docs/FINAL-ACCEPTANCE-GATE-2026-12-18.md`](docs/FINAL-ACCEPTANCE-GATE-2026-12-18.md) |
-| Executed notebooks | [`01_getting_started.executed.ipynb`](notebooks/01_getting_started.executed.ipynb) · [`02_METRIX_v1_results.executed.ipynb`](notebooks/02_METRIX_v1_results.executed.ipynb) · [`03_METRIX_supplementary.ipynb`](notebooks/03_METRIX_supplementary.ipynb) |
-| Scientific figures 1–8 (PNG 300 dpi + PDF) | [`claude_u1/figures/`](claude_u1/figures/) · [captions](claude_u1/figures/CAPTIONS.md) |
-| METRIX-U1 uncertainty supplement + corrections | [`claude_u1/METRIX-U1.md`](claude_u1/METRIX-U1.md) · [`METRIX-U1-CORRECTIONS-v1.0.1.md`](claude_u1/METRIX-U1-CORRECTIONS-v1.0.1.md) |
-| METRIX-v2 exploratory variants (negative result) | [`metrix_v2/RESULTS.md`](metrix_v2/RESULTS.md) · [pre-registration](metrix_v2/PREREGISTRATION.md) |
-| Scientific poster (A0) | [PDF](poster/METRIX-Poster-A0.pdf) · [PNG](poster/METRIX-Poster-A0.png) · [editable PPTX](poster/METRIX-Poster-A0.pptx) · [build script](poster/build_poster.py) |
-| Project summary (≤ 2 pages) | [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) · [Markdown](docs/PROJECT-SUMMARY.md) |
-| Presentation video (~2 min, 1080p, narrated) | [`video/METRIX-presentation.mp4`](video/METRIX-presentation.mp4) · [narration script](video/narration-script.md) |
-| Workbench screenshots (live, 1920×1080 / 1366×768 / 1024×768) | [`workbench/docs/screenshots/final-2026-12-18/`](workbench/docs/screenshots/final-2026-12-18/) |
+| Submission package (draft answers for the owner) | [`docs/SUBMISSION-PACKAGE.md`](docs/SUBMISSION-PACKAGE.md) |
 
-**What the experiments show.** All results are retrospective: 12 ROIs from 3 specimens, specimen-held-out folds, and an outer test that had already been exposed.
-- **The workflow does what the Expected Output asks.** It produces decision traces, uses held-out specimens, compares against fixed acquisitions, random upgrades and the training mean, and reports a documented cost proxy.
-- **Not better than random.** Frozen METRIX v1 does **not** beat equal-cost random upgrades on all-region MAE (11.32 vs 11.27 ± 0.06 pp).
-- **Most acceptances are wrong.** 7 of its 11 acceptances miss by more than 5 pp, including all 4 Q980_9h_AC ROIs.
-- **The one safeguard that works** is abstaining on a gross segmentation failure (AsCast_Detail_Nital, 40.5 pp).
+### Key images
+
+| | |
+|---|---|
+| [![Submission video thumbnail](video/thumbnail.png)](video/METRIX-submission-1080p.mp4) **Submission video.** Click to open the MP4 | [![Poster preview](poster/METRIX-Poster-A0.png)](poster/METRIX-Poster-A0.pdf) **A0 poster.** Click for the PDF |
+| ![Workbench: REQUEST then ABSTAIN](workbench/docs/screenshots/final-2026-12-18/ui2_c_abstain_AsCast_Detail_Nital_1920x1080.png) **Workbench**, live on the real images: the gate catches the gross failure on `AsCast_Detail_Nital` (REQUEST BSE-high, then ABSTAIN) | ![Fig 7 policy comparison](claude_u1/figures/fig7_policy_comparison.png) **Fig. 7** Error, coverage, wrong stops and cost: v1 against fixed acquisitions, equal-cost random, the training mean and U1 |
+
+### Main experimental results (12 held-out ROIs, 3 specimens, tolerance 5 pp)
+
+| Policy | Coverage | All-region MAE (pp) | Accepted MAE (pp) | Wrong stops | Cost proxy (×10⁶) |
+|---|---:|---:|---:|---:|---:|
+| Training mean (sanity baseline) | 12/12 | 14.26 | 14.26 | 12 | 5.0 |
+| Always BSE-low | 12/12 | 15.67 | 15.67 | 9 | 5.0 |
+| Always BSE-high | 12/12 | 14.41 | 14.41 | 8 | 130.9 |
+| Low-dwell pair BSE+SE (fused) | 12/12 | 11.30 | 11.30 | 8 | 10.1 |
+| Equal-cost random upgrades (20 seeds) | 12/12 | 11.27 ± 0.06 | 11.27 ± 0.06 | 8 | 20.6 |
+| **METRIX v1 adaptive (frozen, T = 0.70)** | **11/12** | **11.32** | **8.20** | **7** | **20.6** |
+| METRIX-U1, τ = 5 pp (supplement) | 0/12 | 11.30 | — | 0 | 10.1 |
+| METRIX-v2a (pre-registered, exploratory) | 11/12 | 13.06 | 10.27 | 9 | 10.1 |
+
+- **Not better than random.** v1's accepted-MAE advantage comes mainly from abstaining on one gross failure (`AsCast_Detail_Nital`, 40.5 pp). 7 of its 11 acceptances miss by more than 5 pp, including all 4 Q980_9h_AC ROIs.
 - **The extra BSE-high view** moved no ROI across the 5 pp line (retrospective).
-- **U1** explains why: detector agreement cannot reveal an error both detectors share, and the training-observed specimen bias (11.6–14.6 pp) exceeds the 5 pp tolerance.
-- **Three pre-registered v2 variants** did not improve on random either (`metrix_v2/`).
+- **U1** accepts nothing at τ = 5 pp, so its 0 wrong stops come at 0 coverage; this is *not* superior performance. U1 ranges are non-probabilistic, not confidence intervals.
+- **Three pre-registered v2 variants** did not beat random either. All reach 13.06 pp all-region MAE.
 
-**Main limitations.**
-- n = 3 specimens.
-- The outer labels were exposed, so every result is retrospective.
-- Reference annotations are approximate.
-- The cost is a proxy, not time or dose.
+### Scientific contribution
+
+Full text and derivations: [`docs/SCIENTIFIC-CONTRIBUTION.md`](docs/SCIENTIFIC-CONTRIBUTION.md). All numbers were re-derived from the frozen rows and are retrospective.
+
+1. **Detector agreement is not measurement accuracy.** All 7 wrong stops have D_low 0.54–0.68, inside the "agreement" region. In 6 of the 7, both detectors miss the reference in the same direction. Q980_9h_AC is 4/4 wrong. D measures only the error the detectors do *not* share.
+2. **More acquisition of the same modality does not remove a shared error.** BSE-low and BSE-high training residuals correlate at r = 0.97. The BSE-high view changed the 5 pp status of 0/12 ROIs.
+3. **Reliability, coverage and cost interact.** Abstention raises accepted accuracy only by lowering coverage.
+   - Immediate abstention (same gate, no BSE-high purchase) gives the same decisions as v1 at half the cost.
+   - Post-hoc threshold sweep: at T = 0.50, coverage 0.25, accepted MAE 2.07 pp, cost 135.9×10⁶. At T = 0.70, coverage 0.92, 8.20 pp, 20.6×10⁶.
+4. **What METRIX demonstrates.** A working, traceable accept / request / abstain loop on recorded SEM views, with strict replay, a documented cost proxy and specimen-held-out evaluation against every control the challenge names. It reliably catches gross segmentation failures. The cheapest informative action was a complementary detector, not more dwell.
+5. **What remains unresolved.** Knowing when to stop at 5 pp needs an independent reference signal (for example a phase map, a reference standard or a second annotator). More agreement or more dwell does not provide it.
+
+### Scientific limitations
+
+- n = 3 specimens and 12 ROIs. Statements are descriptive; there are no significance or confidence-interval claims.
+- The outer labels were exposed before the freeze, so every result is retrospective. U1 and v2 were developed after the exposure.
+- Reference annotations are approximate, so "error" means disagreement with the annotation.
+- The cost is a dwell × pixels proxy, not acquisition time or electron dose.
 - There is no verified pixel size.
-- U1 ranges are non-probabilistic; they are not confidence intervals.
+- D and the U1 ranges are not calibrated probabilities or confidence intervals.
+- Prospective acquisition was not tested. Colab was not tested; the notebooks were executed locally.
 
-**Reproduce.**
-- Workbench: `python workbench/serve.py --port 8765`, then open http://127.0.0.1:8765/.
-- Notebooks: `python scripts/execute_notebook_local.py notebooks/02_METRIX_v1_results.ipynb`.
-- Frozen pipeline: see [Reproduce](#reproduce).
+### Installation
 
-**Claude contribution.** Claude (Anthropic, `claude-opus-5-5`) contributed the following in Claude Code sessions on 17–18 Dec 2026:
-- U1 and its corrections;
+Python 3.10 or newer (`pyproject.toml`: `requires-python >= 3.10`; verified on Python 3.14.4).
+
+```bash
+git clone https://github.com/dFRYXlab/METRIX.git
+cd METRIX
+pip install -r requirements.txt              # package + dev extras (pytest, jupyterlab)
+pip install -r workbench/requirements.txt    # Workbench: fastapi, uvicorn, numpy, scipy, Pillow, httpx
+python scripts/download_data.py              # the 48 starter images (~290 MiB) into data/
+```
+
+### Reproduction
+
+```bash
+# Workbench (open http://127.0.0.1:8765/ afterwards)
+python workbench/serve.py --port 8765 --data-dir data/processed
+python workbench/selfcheck.py --data-dir data/processed   # re-checks 12/12 ROIs against results/v1_outer/rows.csv
+
+# Notebooks, executed with stored outputs
+python scripts/execute_notebook_local.py notebooks/02_METRIX_v1_results.ipynb
+
+# Frozen v1 outer evaluation (overwrites results/v1_outer; archive it first)
+PYTHONPATH=src python scripts/run_outer.py --data data/processed --output results/v1_outer
+
+# U1 corrections, figures, v2
+python claude_u1/verify_u1_v101.py --data data/processed
+python claude_u1/make_figures.py                # reads the data path set in DATA at the top of the script
+python metrix_v2/run_v2.py --data data/processed
+
+# Tests
+python -m pytest tests claude_u1/test_u1.py -q
+python -m pytest workbench/tests -q
+```
+
+The full frozen pipeline is described under [Reproduce](#reproduce) below.
+
+### Claude contribution and attribution
+
+Frozen METRIX v1 is a deterministic pipeline and uses no LLM at runtime. Claude did not change the frozen v1 method or its results (`git diff 651fac9..HEAD -- src results` is empty).
+
+Claude (Anthropic, Opus 5.5, `claude-opus-5-5`, in Claude Code sessions on 17–18 Dec 2026, under owner direction) contributed:
+- the U1 supplement and its corrections;
 - the v2 experiment;
 - figures 1–8;
 - Workbench U1 integration and UI work;
 - notebook execution;
+- the Expected Output matrix and the scientific-contribution analysis;
 - the poster, summary and video builds;
 - this README section.
 
-The frozen v1 method and its results are the original deterministic METRIX pipeline, and Claude did not change them.
+The monetary cost of Claude usage is not verified here; see [`docs/SUBMISSION-PACKAGE.md`](docs/SUBMISSION-PACKAGE.md).
+
+## Figures and Workbench gallery
 
 | | |
 |---|---|
@@ -70,13 +145,13 @@ The frozen v1 method and its results are the original deterministic METRIX pipel
 | ![Fig 5](claude_u1/figures/fig5_additional_acquisition.png) **Fig. 5** Low-dwell vs added BSE-high. Grey/hatched = retrospective, *not* acquired by the policy | ![Fig 6](claude_u1/figures/fig6_uncertainty.png) **Fig. 6** Non-probabilistic ranges (image-only and U1 envelope) vs reference |
 | ![Fig 7](claude_u1/figures/fig7_policy_comparison.png) **Fig. 7** Error, coverage, wrong stops, cost: v1 vs fixed, random, training mean, U1 | ![Fig 8](claude_u1/figures/fig8_requirements.png) **Fig. 8** Expected Output → evidence |
 
-**Workbench, captured live on 2026-12-18 with headless Chrome against the real server.** Run it with `python workbench/serve.py --port 8765`; no API key is needed.
+**Workbench (final UI, `ui2_*` set), captured live on 2026-12-18 with headless Chrome against the real server.** Each view is also available at 1366×768 and 1024×768 in the same folder. Run it with `python workbench/serve.py --port 8765`; no API key is needed.
 
 | | |
 |---|---|
-| ![request](workbench/docs/screenshots/final-2026-12-18/ui_b_request_AsCast_Detail_Nital_1920x1080.png) Frozen v1 on `AsCast_Detail_Nital`: after BSE-low + SE-low, D_low = 0.92 > 0.70, so it REQUESTs BSE-high | ![abstain](workbench/docs/screenshots/final-2026-12-18/ui_c_abstain_AsCast_Detail_Nital_1920x1080.png) After BSE-high, D_high = 0.92, so it ABSTAINs. Cost proxy 11,114,905.6 |
-| ![accept](workbench/docs/screenshots/final-2026-12-18/ui_a_accept_AsCast_Detail_Vilella_1920x1080.png) Correct acceptance on `AsCast_Detail_Vilella` (0.3 pp error) | ![wrong](workbench/docs/screenshots/final-2026-12-18/ui_d_eval_wrong_stop_Q980_9h_AC_Detail_Vilella_1920x1080.png) Evaluation mode, retrospective: v1 wrong stop on `Q980_9h_AC_Detail_Vilella` (20.9 pp) |
-| ![u1](workbench/docs/screenshots/final-2026-12-18/ui_e_u1_eval_Q980_9h_AC_Detail_Vilella_1920x1080.png) U1 supplement tab: non-probabilistic envelope; shared bias marked NON-IDENTIFIABLE | ![bench](workbench/docs/screenshots/final-2026-12-18/ui_f_benchmark_1920x1080.png) Benchmark tab, read from the frozen `results/v1_outer` |
+| ![request](workbench/docs/screenshots/final-2026-12-18/ui2_b_request_AsCast_Detail_Nital_1920x1080.png) Frozen v1 on `AsCast_Detail_Nital`: after BSE-low + SE-low, D_low = 0.92 > 0.70, so it REQUESTs BSE-high | ![abstain](workbench/docs/screenshots/final-2026-12-18/ui2_c_abstain_AsCast_Detail_Nital_1920x1080.png) After BSE-high, D_high = 0.92, so it ABSTAINs. Cost proxy 11,114,905.6 |
+| ![accept](workbench/docs/screenshots/final-2026-12-18/ui2_a_accept_AsCast_Detail_Vilella_1920x1080.png) Correct acceptance on `AsCast_Detail_Vilella` (0.3 pp error) | ![wrong](workbench/docs/screenshots/final-2026-12-18/ui2_d_eval_wrong_stop_Q980_9h_AC_Detail_Vilella_1920x1080.png) Evaluation mode, retrospective: v1 wrong stop on `Q980_9h_AC_Detail_Vilella` (20.9 pp) |
+| ![u1](workbench/docs/screenshots/final-2026-12-18/ui2_e_u1_eval_Q980_9h_AC_Detail_Vilella_1920x1080.png) U1 supplement tab: non-probabilistic envelope; shared bias marked NON-IDENTIFIABLE | ![bench](workbench/docs/screenshots/final-2026-12-18/ui2_f_benchmark_1920x1080.png) Benchmark tab, read from the frozen `results/v1_outer` |
 
 **Supplementary METRIX-U1 (Claude, retrospective).** U1 is an uncertainty report that runs *next to* frozen v1. It does not replace v1. It shows that:
 - detector agreement cannot reveal an error shared by both detectors;
@@ -102,7 +177,7 @@ Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces a
 - **Most consistent positive finding (2 of 3 held-out specimens):** adding the cheap complementary `se_low` view plus a single training-fitted additive SE offset is more cost-effective than escalating to high-dwell BSE: pair fusion 11.30 pp macro MAE at 7.7% of always-high cost, versus 15.67 pp always-low and 14.41 pp always-high. It improves 2 of 3 held-out specimens — AsCast 12.47, Q980_0h_WC 8.32, Q980_9h_AC 13.11 pp — and on Q980_9h_AC is **worse** than BSE-low (12.72) and BSE-high (9.40). The offset removes the pooled SE over-estimate (+22.26 pp → 0.0 pp, an **algebraic zero by fold-mean construction**, not a calibration result) but leaves per-specimen calibrated-SE bias of −11.27 / −2.23 / +13.50 pp (AsCast / Q980_0h_WC / Q980_9h_AC) — that spread is the calibration result.
 - **Adaptive gate (frozen T = 0.70):** at equal cost proxy, adaptive has about the same **all-region MAE as random escalation (11.32 vs 11.27 pp mean)**; by abstaining on the single worst ROI (`AsCast_Detail_Nital`, D_low = 0.925 → D_high = 0.924) it reaches accepted MAE 8.20 pp at coverage **11/12 (0.9167)**. **Abstention avoids ACCEPTING the 40.55 pp error on that ROI; it does not remove the reported estimate/error** (reported 21.50% vs reference 62.05%; excluded only from accepted MAE). Pooled/micro across the 11 accepted ROIs: accepted MAE 8.6579 pp and wrong-stop/accepted 7/11 = 0.6364, vs macro 8.2005 / 0.6111. Against the 144 cost- and coverage-matched enumerations (a 12×12 grid, not independent draws), 7 have lower accepted MAE — mainly because the gate abstained on the single worst ROI (1/12 possible abstentions; **not a significance test and not evidence the gate adds value over random**); 96/144 have lower all-region MAE. Frozen seeds 0–19 accept all 12 ROIs (coverage 1.00, not matched coverage) and sample only 4 distinct subsets in the AsCast fold, so the seed SD overstates information; exact enumeration of all 12 single-ROI escalations gives 11.232 ± 0.187 pp. A post-hoc comparator that abstains immediately on `D_low > 0.70` without buying `bse_high` (`pair_gate_immediate_abstain_no_upgrade`) reduces the cumulative cost proxy from 20,552,089.6 to 10,066,329.6 — a **51.02% reduction at T = 0.70 under replay** ((20,552,089.6−10,066,329.6)/20,552,089.6 = 0.51018; 15.7% → 7.7% of always-high) — with unchanged accepted MAE 8.2005 pp, coverage 11/12 (0.9167), accepted IoU 0.5209, wrong-stop/all 0.5833 and wrong-stop/accepted 0.6111 (all-region MAE 11.3020 vs 11.3152 pp). The saving is the identity of one `bse_high` view on the single escalated ROI; escalation changes decisions at other thresholds (T-grid 0.50–0.95 in the supplement; differences at T=0.50/0.60/0.65), so this is **not evidence high-dwell imaging is never useful**. Limitations: wrong-stop remains high (7 accepted errors >5 pp among 11 accepted; macro definitions per specimen); coverage is 11/12, not all; cost proxy is `dwell_s × 1e6 × pixel_count`, not real acquisition time or electron dose; retrospective/post-hoc on an already-exposed outer test with effective n ≈ 3 specimens; not a free or unconditional improvement.
 - **Negative / weak-gate finding:** the gate misses systematic specimen-level bias. On `Q980_9h_AC` all four accepted regions exceed the 5 pp tolerance (accepted MAE 13.11 pp); wrong-stop remains 0.61 of accepted regions (macro; 0.6364 pooled). D_low AUROC is 0.875, but the nominal ROI-level permutation p-values (one-sided p=0.0242, two-sided 0.0485) are **exploratory/unclustered** and ignore ROI clustering within 3 specimens; specimen-cluster-aware review is descriptive with effective n ≈ 3 specimens (per-specimen AUROC 1.0 / 1.0 / undefined — only 2 of 3 specimens have both classes, and within-specimen discrimination is confounded with ROI type/etchant/magnification; within-specimen stratified permutation p=0.0278 descriptive only; LOSO range 0.833–1.0), and D_low is fragile: AUROC 0.667 excluding the three Nital ROIs, Spearman permutation p=0.109. Cannot claim specimen-generalizable significance. This is **not** a solved reliability model; it is an honest mixed result with a transparent negative result included.
-- **No LLM in the results:** METRIX v1 is deterministic, API-key-free, and spent **$0** on Claude or any paid API. See [`docs/AGENT-EXECUTION-LOG.md`](docs/AGENT-EXECUTION-LOG.md).
+- **No LLM in the results:** METRIX v1 is deterministic, API-key-free, and spent **$0** on Claude or any paid API. See [`docs/AGENT-EXECUTION-LOG.md`](docs/AGENT-EXECUTION-LOG.md). (This applies to the v1 pipeline only; the later Claude-assisted work of 17–18 Dec is listed under [Claude contribution and attribution](#claude-contribution-and-attribution).)
 
 Supplement (17 Dec 2026, all post-hoc/retrospective, frozen v1 unchanged): [`docs/METRIX-SUPPLEMENTARY-RESULTS.md`](docs/METRIX-SUPPLEMENTARY-RESULTS.md) · [`docs/EXPECTED-OUTPUT-CHECKLIST.md`](docs/EXPECTED-OUTPUT-CHECKLIST.md) · [`docs/REVISED-PLAN-COMPLIANCE.md`](docs/REVISED-PLAN-COMPLIANCE.md) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/AMENDMENTS.md`](docs/AMENDMENTS.md) · [`docs/AWARD-ALIGNMENT.md`](docs/AWARD-ALIGNMENT.md) · notebook [`notebooks/03_METRIX_supplementary.ipynb`](notebooks/03_METRIX_supplementary.ipynb) · Figure Source Package `deliverables/METRIX-Figure-Source-Package.zip` (303 files, 303 manifest rows). An improved label-overlap-fixed copy of the error–cost–coverage figure is at `results/supplementary/figures/error_cost_coverage_v2.png`; the canonical frozen `results/v1_outer/error_cost_coverage.png` was not modified. Extended Dataset status: **HOLD / CONDITIONAL GO, not used** (criteria only in `docs/AMENDMENTS.md`; no download/extraction/processing/training/tuning).
 
@@ -175,10 +250,10 @@ Test suite: the frozen v1 baseline was **33 passed** (11 METRIX tests + 22 start
 | `docs/METRIX-v1-results.md` | Full results tables, per-ROI decision traces, sensitivity, limitations |
 | `docs/PROJECT-SUMMARY.pdf` / `.md` | Rendered 2-page project documentation and Markdown source |
 | `docs/METRIX-Presentation.pptx` / `.pdf` | 11-slide presentation |
-| `docs/VIDEO-SCRIPT.md`, `docs/TALLY-SUBMISSION.md` | 2:40 video script; Tally form draft answers |
+| `docs/VIDEO-SCRIPT.md`, `docs/TALLY-SUBMISSION.md`, `docs/SUBMISSION-PACKAGE.md` | 2:40 video script (17 Dec); Tally form draft answers; field-by-field submission package (18 Dec) |
 | `scripts/build_presentation.py`, `scripts/build_project_summary.py` | Reproducible builders for the presentation and 2-page PDF |
 | `docs/FULL-DATASET-FEASIBILITY.md` | 8-part Extended Track feasibility assessment (not adopted) |
-| `docs/AGENT-EXECUTION-LOG.md` | Free-model/subagent record and Claude $0 ledger |
+| `docs/AGENT-EXECUTION-LOG.md` | Free-model/subagent record and Claude $0 ledger (frozen v1 and 17 Dec supplement only) |
 | `docs/LOCAL-DATASET-AUDIT.md`, `docs/baseline-results.md`, `docs/evaluation.md` | Starter dataset audit, reproduced baseline controls, evaluation protocol |
 | `notebooks/01_getting_started.ipynb` | Starter walkthrough (unchanged mechanics; METRIX branding note added) |
 | `notebooks/02_METRIX_v1_results.ipynb` | Frozen results summary + independent metric recomputation from rows + optional live replay |
