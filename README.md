@@ -8,6 +8,37 @@ METRIX measures the **eutectic-carbide area fraction** in high-chromium cast iro
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dFRYXlab/METRIX/blob/main/notebooks/01_getting_started.ipynb)
 
+## Visual evidence at a glance (18 Dec 2026)
+
+Every panel below is drawn from the real starter SEM `.npy` images and the frozen result files. The script is [`claude_u1/make_figures.py`](claude_u1/make_figures.py); captions, source files and limitations are in [`claude_u1/figures/CAPTIONS.md`](claude_u1/figures/CAPTIONS.md). The official Expected Output is checked requirement by requirement in **[`docs/EXPECTED-OUTPUT-MATRIX-FINAL.md`](docs/EXPECTED-OUTPUT-MATRIX-FINAL.md)**: 7 PASS, 6 PARTIAL, and 1 row (R7) that splits into PASS for the comparison and FAIL for "better than random".
+
+**Honest summary.**
+- Frozen METRIX v1 runs end to end, with decision traces, held-out folds, controls and a cost proxy.
+- It does **not** beat equal-cost random upgrades on all-region MAE (11.32 vs 11.27 pp).
+- It accepts systematically biased regions: 7 of its 11 acceptances are wrong at 5 pp, including all 4 Q980_9h_AC ROIs.
+- Its main working safeguard is abstaining on the one gross segmentation failure.
+
+| | |
+|---|---|
+| ![Fig 1](claude_u1/figures/fig1_modalities.png) **Fig. 1** Same ROI under SE/BSE × low/high dwell, with the reference annotation | ![Fig 2](claude_u1/figures/fig2_segmentation.png) **Fig. 2** Segmentation, overlay, reference, FP/FN, fraction, error, IoU |
+| ![Fig 3](claude_u1/figures/fig3_success.png) **Fig. 3** Acceptances within 5 pp | ![Fig 4](claude_u1/figures/fig4_failures.png) **Fig. 4** Wrong stops: agreement despite error, shared error, gross failure, per-specimen |
+| ![Fig 5](claude_u1/figures/fig5_additional_acquisition.png) **Fig. 5** Low-dwell vs added BSE-high. Grey/hatched = retrospective, *not* acquired by the policy | ![Fig 6](claude_u1/figures/fig6_uncertainty.png) **Fig. 6** Non-probabilistic ranges (image-only and U1 envelope) vs reference |
+| ![Fig 7](claude_u1/figures/fig7_policy_comparison.png) **Fig. 7** Error, coverage, wrong stops, cost: v1 vs fixed, random, training mean, U1 | ![Fig 8](claude_u1/figures/fig8_requirements.png) **Fig. 8** Expected Output → evidence |
+
+**Workbench, captured live on 2026-12-18.** Run it with `C:\Python314\python.exe workbench\serve.py --port 8765`; no API key is needed.
+
+| | |
+|---|---|
+| ![replay](workbench/docs/screenshots/final-2026-12-18/01_replay_request_then_abstain_AsCast_Detail_Nital.jpg) Frozen v1 replay on `AsCast_Detail_Nital`: REQUEST BSE-high → ABSTAIN, cost proxy 11,114,905.6 | ![u1](workbench/docs/screenshots/final-2026-12-18/02_u1_supplement_eval_on_wrong_stop_Q980_9h_AC_Detail_Vilella.jpg) U1 supplement tab on a v1 wrong stop (`Q980_9h_AC_Detail_Vilella`: v1 ACCEPT, error 20.9 pp, Evaluation mode ON) |
+
+**Supplementary METRIX-U1 (Claude, retrospective).** U1 is an uncertainty report that runs *next to* frozen v1. It does not replace v1. It shows that:
+- detector agreement cannot reveal an error shared by both detectors;
+- the training-observed specimen bias (11.6–14.6 pp) exceeds the 5 pp tolerance.
+
+U1 therefore accepts 0/12 ROIs at τ = 5. That gives 0 wrong stops at **0 coverage**, which is *not* superior performance.
+
+Several v1.0.0 claims were corrected or withdrawn after an independent re-check: the 2/3 bound, the physical reading of the common-mode share, "BSE-high cannot help", the containment of the sensitivity range, and the word "certify". See [`claude_u1/METRIX-U1-CORRECTIONS-v1.0.1.md`](claude_u1/METRIX-U1-CORRECTIONS-v1.0.1.md) and the note [`claude_u1/METRIX-U1.md`](claude_u1/METRIX-U1.md).
+
 ## Headline result (frozen METRIX v1, Standard Starter data)
 
 Frozen protocol: [`docs/v1-freeze.md`](docs/v1-freeze.md). Full tables, traces and sensitivity: [`docs/METRIX-v1-results.md`](docs/METRIX-v1-results.md). **2-page project documentation:** [`docs/PROJECT-SUMMARY.pdf`](docs/PROJECT-SUMMARY.pdf) ([Markdown source](docs/PROJECT-SUMMARY.md)). **Presentation:** [`docs/METRIX-Presentation.pdf`](docs/METRIX-Presentation.pdf) ([PowerPoint](docs/METRIX-Presentation.pptx)). Figures (all in `results/v1_outer/`): `error_cost_coverage.png`, `decision_trace.png`, `segmentation_overlays.png`, `risk_coverage.png`, `per_specimen_performance.png`, and `decision_trace_examples.png`.

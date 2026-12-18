@@ -25,7 +25,13 @@ const state = {
   seq: 0,
   lastObsSrc: '',
   lastSegSrc: '',
+  // SUPPLEMENTARY METRIX-U1 (read-only, retrospective; never feeds the v1 replay)
+  u1Meta: null,
+  u1MetaError: null,
+  u1Tau: 5,
+  u1Seq: 0,
 };
+const TABS = ['workbench', 'dataset', 'benchmark', 'about', 'u1'];
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -146,7 +152,8 @@ async function init() {
 
   const params = new URLSearchParams(location.search);
   const tabParam = params.get('tab');
-  state.tab = ['workbench', 'dataset', 'benchmark', 'about'].includes(tabParam) ? tabParam : 'workbench';
+  state.tab = TABS.includes(tabParam) ? tabParam : 'workbench';
+  if (isNum(params.get('tau'))) state.u1Tau = Number(params.get('tau'));
   setTab(state.tab, false);
   const defaultRoi = 'AsCast_Detail_Vilella';
   const roiParam = params.get('roi');
@@ -208,12 +215,13 @@ function renderEngineDown(message) {
 function setTab(tab, syncUrl = true) {
   state.tab = tab;
   $$('#nav .nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  ['workbench', 'dataset', 'benchmark', 'about'].forEach((t) => {
+  TABS.forEach((t) => {
     const el = $('#tab-' + t);
     if (el) el.classList.toggle('hidden', t !== tab);
   });
   if (tab === 'benchmark' || tab === 'about') { ensureBenchmark(); }
   if (tab === 'about') renderAbout();
+  if (tab === 'u1') renderU1();
   if (syncUrl) syncUrlState();
 }
 
@@ -239,6 +247,7 @@ function syncUrlState() {
   const r = state.replay;
   if (!r) p.set('replay', 'full'); else if (r.state === 'decided') p.set('replay', 'full'); else if (r.state === 'ready') p.set('replay', 'ready'); else p.set('replay', String(Math.max(0, (r.history || []).length - 1)));
   if (state.evalEnabled && state.evaluation) p.set('eval', '1');
+  if (state.tab === 'u1') p.set('tau', String(state.u1Tau));
   history.replaceState(null, '', location.pathname + '?' + p.toString());
 }
 
@@ -270,6 +279,8 @@ function bindStaticEvents() {
   });
   document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'export-eval-checkbox') { state.exportIncludeEval = e.target.checked; renderExport(); }
+    if (e.target && e.target.id === 'u1-tau-select') { state.u1Tau = Number(e.target.value); renderU1(); syncUrlState(); }
+    if (e.target && e.target.id === 'u1-roi-select') { selectRoi(e.target.value, { replay: 'full', evalMode: Boolean(state.evalEnabled) }); }
   });
   document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'overlay-opacity') {
@@ -491,6 +502,7 @@ function renderAll() {
   renderExport();
   renderSidebar();
   if (state.tab === 'dataset') renderDataset();
+  if (state.tab === 'u1') renderU1();
   applyZoom();
 }
 
@@ -1399,6 +1411,163 @@ function renderAbout() {
       </ul>
     </div>
   </div>`;
+}
+
+/* =====================================================================================
+ * SUPPLEMENTARY: METRIX-U1 uncertainty report (read-only, retrospective).
+ * Frozen METRIX v1 remains the primary method & decision policy. All U1 values come from
+ * /api/u1/* which reads claude_u1/results unchanged; nothing here feeds the v1 replay.
+ * Reference/error/inclusion fields are requested only when Evaluation mode is ON.
+ * ===================================================================================== */
+function u1EvalOn() { return Boolean(state.evalEnabled && state.evaluation); }
+
+function u1RangeSvg(row) {
+  const W = 640, H = 132, x0 = 40, x1 = W - 20;
+  const X = (f) => x0 + (x1 - x0) * Math.max(0, Math.min(1, Number(f)));
+  const env = row.envelope_range, sen = row.sensitivity_range;
+  const f = Number(row.estimate);
+  const tau = Number(row.tau_pp) / 100;
+  let ticks = '';
+  for (let p = 0; p <= 100; p += 10) {
+    const x = X(p / 100);
+    ticks += `<line x1="${x}" y1="96" x2="${x}" y2="101" stroke="#4b5f82"/><text x="${x}" y="114" font-size="10" text-anchor="middle">${p}%</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="U1 sensitivity range and training-observed bias envelope on a 0–100 % axis">
+    <line x1="${x0}" y1="96" x2="${x1}" y2="96" stroke="#4b5f82"/>${ticks}
+    <text x="${x0}" y="12" font-size="10.5">envelope f ± (B_train + u_meas): ${fpct(env.lo)} – ${fpct(env.hi)}</text>
+    <rect x="${X(env.lo)}" y="20" width="${Math.max(1, X(env.hi) - X(env.lo))}" height="20" rx="4" fill="rgba(45,212,191,0.18)" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+    <text x="${x0}" y="56" font-size="10.5">image-only sensitivity f ± u_meas: ${fpct(sen.lo)} – ${fpct(sen.hi)}</text>
+    <rect x="${X(sen.lo)}" y="62" width="${Math.max(1, X(sen.hi) - X(sen.lo))}" height="18" rx="4" fill="rgba(56,189,248,0.45)" stroke="#38bdf8"/>
+    <line x1="${X(f - tau)}" y1="86" x2="${X(f + tau)}" y2="86" stroke="#fbbf24" stroke-width="2"/>
+    <line x1="${X(f - tau)}" y1="82" x2="${X(f - tau)}" y2="90" stroke="#fbbf24" stroke-width="2"/>
+    <line x1="${X(f + tau)}" y1="82" x2="${X(f + tau)}" y2="90" stroke="#fbbf24" stroke-width="2"/>
+    <line x1="${X(f)}" y1="16" x2="${X(f)}" y2="92" stroke="#f8fafc" stroke-width="2"/>
+    <text x="${X(f)}" y="128" font-size="10.5" text-anchor="middle" font-weight="700">f = ${fpct(f)}</text>
+  </svg>
+  <div class="legend"><span><i style="background:#2dd4bf"></i>f ± (B_train + u_meas)</span><span><i style="background:#38bdf8"></i>f ± u_meas</span><span><i style="background:#fbbf24"></i>tolerance ±τ around f (${fnum(row.tau_pp, 0)} pp)</span><span><i style="background:#f8fafc"></i>estimate f</span></div>`;
+}
+
+async function renderU1() {
+  const host = $('#u1-content'); if (!host) return;
+  const token = ++state.u1Seq;
+  const evalOn = u1EvalOn();
+  if (!state.u1Meta || state.u1Meta.evaluation_included !== evalOn) {
+    try {
+      state.u1Meta = await api(`/api/u1/meta?include_evaluation=${evalOn ? 1 : 0}`); state.u1MetaError = null;
+    } catch (e) {
+      state.u1MetaError = e.message;
+    }
+    if (token !== state.u1Seq) return;
+  }
+  if (state.u1MetaError || !state.u1Meta) {
+    host.innerHTML = `<div class="disclosure red"><b>Supplementary METRIX-U1 report unavailable — explicit error state.</b> ${esc(state.u1MetaError || 'unknown error')}<br>Frozen METRIX v1 (primary) is unaffected.</div>`;
+    state.u1Meta = null;
+    return;
+  }
+  const m = state.u1Meta;
+  if (!m.available_taus_pp.includes(Number(state.u1Tau))) state.u1Tau = m.primary_tau_pp;
+  const roi = m.rois.includes(state.roi) ? state.roi : m.rois[0];
+  let data = null, rowErr = null;
+  try {
+    data = await api(`/api/u1/roi/${encodeURIComponent(roi)}?tau=${encodeURIComponent(state.u1Tau)}&include_evaluation=${evalOn ? 1 : 0}`);
+  } catch (e) { rowErr = e.message; }
+  if (token !== state.u1Seq) return;
+
+  const disclosure = `<div class="panel u1-panel">
+      <div class="panel-head"><h2>Status &amp; provenance</h2><span class="badge supp-badge">SUPPLEMENTARY</span></div>
+      <div class="disclosure blue"><b>Frozen METRIX v1 is the primary method &amp; decision policy.</b> METRIX-U1 is shown here only as a supplementary uncertainty report — it is not the primary decision and never changes the v1 replay. U1 values are from a <b>retrospective run</b> (outer test exposed before freeze; status <span class="u1-code">${esc(m.status || '')}</span>), loaded unchanged from <span class="u1-code">claude_u1/results</span>.</div>
+      <div class="table-wrap" style="margin-top:8px;"><table class="data">
+        <thead><tr><th>File</th><th>SHA-256 (computed on load)</th><th>Matches handoff manifest</th></tr></thead>
+        <tbody>${Object.entries(m.files).map(([name, f]) => `<tr><td class="mono">${esc(name)}</td><td class="u1-sha">${esc(f.sha256)}</td><td>${f.matches_manifest === true ? '<span class="badge green">yes</span>' : (f.matches_manifest === false ? '<span class="badge red">NO — differs</span>' : '<span class="badge grey">no manifest entry</span>')}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${m.manifest_error ? `<div class="small warn">Manifest: ${esc(m.manifest_error)}</div>` : ''}
+    </div>`;
+
+  const roiOpts = m.rois.map((r) => `<option value="${esc(r)}" ${r === roi ? 'selected' : ''}>${esc(r)}</option>`).join('');
+  const tauOpts = m.available_taus_pp.map((t) => `<option value="${t}" ${Number(t) === Number(state.u1Tau) ? 'selected' : ''}>τ = ${fnum(t, 0)} pp${Number(t) === Number(m.primary_tau_pp) ? ' (pre-registered primary)' : ' (descriptive sweep)'}</option>`).join('');
+  const controls = `<div class="panel u1-panel"><div class="u1-controls">
+      <div class="field"><label for="u1-roi-select">ROI (shared with Workbench)</label><select id="u1-roi-select">${roiOpts}</select></div>
+      <div class="field"><label for="u1-tau-select">Tolerance τ (swept values present in the CSV)</label><select id="u1-tau-select">${tauOpts}</select></div>
+      <div class="small muted" style="max-width:520px;">Evaluation mode: <b class="${evalOn ? 'warn' : ''}">${evalOn ? 'ON — retrospective reference fields shown below' : 'OFF — no reference, error or inclusion fields requested'}</b>. Toggle it in the Workbench toolbar (available after the v1 decision is final).</div>
+    </div></div>`;
+
+  let roiBlock;
+  if (rowErr || !data) {
+    roiBlock = `<div class="disclosure red"><b>U1 row unavailable:</b> ${esc(rowErr || 'no data')}</div>`;
+  } else {
+    const r = data.row;
+    const v1 = (state.replay && state.replay.roi === roi && state.replay.state === 'decided' && state.replay.decision) ? state.replay.decision.action : null;
+    const icon = ACTION_ICON[r.action] || '…';
+    const evalBlock = (evalOn && r.evaluation) ? `<div class="u1-eval" style="margin-top:10px;">
+        <h3>Evaluation only · retrospective</h3>
+        <div class="tiny" style="color:#fef3c7;margin-bottom:6px;">${esc(r.evaluation.note)}</div>
+        <dl class="kv">
+          <dt>Reference fraction</dt><dd>${fpct(r.evaluation.reference_fraction)} <span class="tiny muted">(${fnum(r.evaluation.reference_fraction, 4)}; starter approximate annotation)</span></dd>
+          <dt>|error|</dt><dd>${fnum(r.evaluation.error_pp, 2)} pp</dd>
+          <dt>Signed error</dt><dd>${fnum(r.evaluation.signed_error_pp, 2)} pp</dd>
+          <dt>Wrong stop (&gt; 5 pp, accepted)</dt><dd>${r.evaluation.wrong_stop_5pp ? '<span class="badge red">yes</span>' : '<span class="badge grey">no</span>'}</dd>
+          <dt>Reference inside f ± (B_train + u_meas)</dt><dd>${r.evaluation.u1_interval_includes_truth ? 'yes' : 'no'}</dd>
+          <dt>Reference inside f ± u_meas</dt><dd>${r.evaluation.meas_interval_includes_truth ? 'yes' : 'no'}</dd>
+        </dl></div>` : `<div class="small muted" style="margin-top:8px;">Reference / error / inclusion columns hidden — enable Evaluation mode (retrospective) in the Workbench toolbar.</div>`;
+    roiBlock = `<div class="u1-grid">
+      <div class="panel u1-panel">
+        <div class="panel-head"><h2>U1 action <span class="sub">${esc(roi)} · τ = ${fnum(r.tau_pp, 0)} pp</span></h2><span class="badge supp-badge">SUPPLEMENTARY</span></div>
+        <div class="decision-hero ${esc(r.action)}"><div class="decision-icon">${icon}</div><div><div class="decision-word">${esc(r.action)}</div>
+          <div class="decision-sub">U1 reason code <span class="u1-code">${esc(r.reason_code)}</span> — ${esc(r.reason_gloss)}</div></div></div>
+        <div class="small muted" style="margin-top:6px;">Primary frozen v1 decision for this ROI: <b>${v1 ? esc(v1) : 'see Workbench tab'}</b> (the v1 decision is the one that counts).</div>
+        <dl class="kv">
+          <dt>Estimate f (${esc(r.stage)})</dt><dd><b>${fpct(r.estimate)}</b> <span class="tiny muted">area fraction ${fnum(r.estimate, 4)}</span></dd>
+          <dt>BSE / SE-cal fraction</dt><dd>${fnum(r.bse_fraction, 4)} / ${fnum(r.se_cal_fraction, 4)}</dd>
+          <dt>u_sens</dt><dd>${fnum(r.u_sens_pp, 2)} pp <span class="tiny muted">(threshold sensitivity of the BSE mask)</span></dd>
+          <dt>u_det</dt><dd>${fnum(r.u_det_pp, 2)} pp <span class="tiny muted">(cross-detector differential)</span></dd>
+          <dt>u_meas</dt><dd>${fnum(r.u_meas_pp, 2)} pp <span class="tiny muted">= max(u_sens, u_det)</span></dd>
+          <dt>B_train</dt><dd>${fnum(r.B_train_pp, 2)} pp <span class="tiny muted">(training-observed bias envelope, ${esc(r.stage)})</span></dd>
+          <dt>Half-width H</dt><dd><b>${fnum(r.half_width_pp, 2)} pp</b> <span class="tiny muted">= B_train + u_meas; compared with τ</span></dd>
+          <dt>Mask disagreement D</dt><dd>${fnum(r.mask_disagreement_D, 4)}</dd>
+          <dt>Shared bias</dt><dd><span class="badge amber">NON-IDENTIFIABLE from acquired views</span><br><span class="tiny muted">${esc(r.shared_bias_status)}</span></dd>
+          <dt>Requested views</dt><dd class="mono">${esc(r.requested_views.join(' → '))}</dd>
+          <dt>Access log</dt><dd class="tiny mono">${esc(r.access_log_entries.join(' · '))}</dd>
+          <dt>Cost proxy</dt><dd>${fcost(r.cost_proxy)} <span class="tiny muted">(${fint(r.n_acquisitions)} acquisitions; proxy, not time or dose)</span></dd>
+          <dt>BSE-high acquired by U1</dt><dd>${r.bse_high_acquired_by_u1 ? '<span class="badge amber">yes</span>' : '<span class="badge grey">no</span>'}</dd>
+        </dl>
+        <div class="rule-box"><b>U1 trace</b><br>${r.trace_steps.map((t) => `<span class="tiny mono">${esc(t)}</span>`).join('<br>')}</div>
+      </div>
+      <div class="panel u1-panel">
+        <div class="panel-head"><h2>Range graphic <span class="sub">0–100 % axis</span></h2></div>
+        <div class="u1-range">${u1RangeSvg(r)}</div>
+        <div class="u1-range-label">Non-probabilistic sensitivity + training-observed bias envelope — NOT a confidence interval, NOT a calibrated guarantee</div>
+        <div class="small muted" style="margin-top:4px;">Inner bar: image-only sensitivity range f ± u_meas. Outer dashed bar: wider envelope f ± (B_train + u_meas). Both clipped to [0, 100] %. The shared (common-mode) bias is not observable from the acquired views; B_train is only the largest specimen-mean residual seen in the two training specimens.</div>
+        ${evalBlock}
+      </div>
+    </div>`;
+  }
+
+  const s5 = m.summary_tau5;
+  const perTau = m.per_tau_actions.map((t) => `<tr class="${Number(t.tau_pp) === Number(state.u1Tau) ? 'hl' : ''}"><td class="num">${fnum(t.tau_pp, 0)}</td><td class="num">${t.n_accept}/${t.n_rois}</td><td class="num">${t.n_abstain}</td><td class="num">${t.n_bse_high_acquired}</td></tr>`).join('');
+  const cmpRows = m.comparison.map((c) => `<tr class="${c.is_u1 ? 'u1row' : ''}">
+      <td><b>${esc(c.policy_display)}</b><br><span class="tiny muted">${esc(c.semantics_display)}</span></td>
+      <td class="num">${isNum(c.coverage) ? fnum(c.coverage, 3) : '—'}</td>
+      <td class="num">${isNum(c.all_region_macro_mae_pp) ? fnum(c.all_region_macro_mae_pp, 2) : '—'}</td>
+      <td class="num">${isNum(c.accepted_macro_mae_pp) ? fnum(c.accepted_macro_mae_pp, 2) : '—'}</td>
+      <td class="num">${isNum(c.wrong_stops_5pp) ? fint(c.wrong_stops_5pp) : '—'}</td>
+      <td class="num">${isNum(c.total_cost_proxy) ? fcost(c.total_cost_proxy) : '—'}</td>
+      ${evalOn ? `<td class="num eval-col">${isNum(c.interval_inclusion) ? fnum(c.interval_inclusion, 3) : '—'}</td>` : ''}
+      <td class="num">${isNum(c.mean_half_width_pp) ? fnum(c.mean_half_width_pp, 2) : '—'}</td></tr>`).join('');
+  const summary = `<div class="panel u1-panel">
+      <div class="panel-head"><h2>U1 summary <span class="sub">retrospective</span></h2><span class="badge amber">retrospective</span></div>
+      <div class="stat-grid">
+        <div class="stat"><div class="l">U1 τ = ${fnum(s5.tau_pp, 0)} pp coverage</div><div class="v">${s5.n_accepted}/${s5.n_rois}</div></div>
+        <div class="stat"><div class="l">U1 τ = ${fnum(s5.tau_pp, 0)} pp wrong stops</div><div class="v">${s5.wrong_stops_5pp}</div></div>
+        <div class="stat"><div class="l">B_train (stage 1) range</div><div class="v">${fnum(s5.B_train_range_pp[0], 1)}–${fnum(s5.B_train_range_pp[1], 1)} pp</div></div>
+      </div>
+      <div class="disclosure"><b>Read this before comparing:</b> ${esc(s5.note)}</div>
+      <div class="table-wrap" style="margin-top:8px;"><table class="data"><thead><tr><th class="num">τ (pp)</th><th class="num">U1 ACCEPT</th><th class="num">U1 ABSTAIN</th><th class="num">BSE-high acquired</th></tr></thead><tbody>${perTau}</tbody></table></div>
+      <h3 class="section-title" style="margin-top:12px;">Policy comparison (u1_comparison.csv)</h3>
+      <div class="trace-note">${esc(m.comparison_note)} Comparison columns are retrospective.${evalOn ? ' Reference-inclusion column shown because Evaluation mode is ON.' : ' Reference-inclusion column hidden (Evaluation mode OFF).'}</div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>Policy</th><th class="num">Coverage</th><th class="num">All-region macro MAE (pp)</th><th class="num">Accepted macro MAE (pp)</th><th class="num">Wrong stops (&gt; 5 pp)</th><th class="num">Total cost proxy</th>${evalOn ? '<th class="num eval-col">Reference inside range (evaluation only)</th>' : ''}<th class="num">Mean half-width (pp)</th></tr></thead><tbody>${cmpRows}</tbody></table></div>
+    </div>`;
+
+  host.innerHTML = disclosure + controls + roiBlock + summary;
 }
 
 document.addEventListener('DOMContentLoaded', init);

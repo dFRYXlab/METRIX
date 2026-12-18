@@ -43,6 +43,7 @@ from workbench.engine_adapter import (  # noqa: E402
 )
 from workbench.evaluation import EvaluationService  # noqa: E402
 from workbench.export import build_roi_export  # noqa: E402
+from workbench.u1_supplement import U1Supplement, U1Unavailable  # noqa: E402
 
 STATIC_DIR = WORKBENCH_DIR / "static"
 PNG_HEADERS = {"Cache-Control": "no-store"}
@@ -70,6 +71,7 @@ def create_app(
     use_cache: bool = True,
     force_refit: bool = False,
     warmup: bool = True,
+    u1_dir: str | os.PathLike | None = None,
 ) -> FastAPI:
     """Build the FastAPI application.  ``engine``/``dataset``/``eval_enabled`` are injectable for tests."""
     paths = paths or resolve_paths()
@@ -101,6 +103,10 @@ def create_app(
         state.engine_error = engine.load_error
     if eval_enabled is None:
         eval_enabled = _eval_enabled_from_env()
+    # SUPPLEMENTARY METRIX-U1 report (read-only precomputed files; independent of the v1 engine).
+    # Its evaluation-only fields follow the same opt-in switch as the v1 evaluation layer.
+    state.u1 = U1Supplement(u1_dir)
+    state.u1_eval_allowed = bool(eval_enabled)
     state.eval_enabled = bool(eval_enabled) and state.engine is not None and state.engine_error is None
     state.evaluation = None
     if state.eval_enabled:
@@ -371,6 +377,48 @@ def create_app(
             raise HTTPException(status_code=404, detail=f"Frozen artefact not found: {path}")
         media = "image/png" if name.endswith(".png") else ("application/json" if name.endswith(".json") else "text/csv")
         return FileResponse(str(path), media_type=media, filename=name)
+
+    # ------------------------------------------------------------------ SUPPLEMENTARY: METRIX-U1 (read-only, retrospective)
+
+    def u1_call(fn, *args):
+        try:
+            return fn(*args)
+        except U1Unavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc))
+
+    def u1_eval_flag(include_evaluation: int) -> bool:
+        if include_evaluation and not state.u1_eval_allowed:
+            raise HTTPException(
+                status_code=403,
+                detail="Evaluation layer is disabled (METRIX_EVAL_DISABLED); U1 reference/error fields are not served.",
+            )
+        return bool(include_evaluation)
+
+    @app.get("/api/u1/meta")
+    def u1_meta(include_evaluation: int = Query(0, ge=0, le=1)):
+        payload = u1_call(state.u1.meta_payload, u1_eval_flag(include_evaluation))
+        payload["evaluation_layer_enabled"] = bool(state.u1_eval_allowed)
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/u1/rois")
+    def u1_rois(tau: float | None = Query(None), include_evaluation: int = Query(0, ge=0, le=1)):
+        inc = u1_eval_flag(include_evaluation)
+        try:
+            payload = u1_call(state.u1.rows_payload, tau, inc)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/u1/roi/{roi}")
+    def u1_roi(roi: str, tau: float | None = Query(5.0), include_evaluation: int = Query(0, ge=0, le=1)):
+        inc = u1_eval_flag(include_evaluation)
+        try:
+            payload = u1_call(state.u1.roi_payload, roi, tau, inc)
+        except KeyError:
+            raise HTTPException(status_code=404, detail=f"Unknown ROI in METRIX-U1 traces: {roi}")
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
 
     # ------------------------------------------------------------------ export (actual selected state)
 

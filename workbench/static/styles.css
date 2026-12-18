@@ -439,3 +439,24 @@ mark { background: rgba(56, 189, 248, 0.22); color: inherit; padding: 0 3px; bor
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #1f3254; border-radius: 8px; border: 2px solid #0a1222; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- SUPPLEMENTARY METRIX-U1 panel (visually distinct from primary v1) ---------- */
+.nav-item.nav-supp { border: 1px dashed rgba(45, 212, 191, 0.45); margin-top: 6px; }
+.nav-badge.supp { background: rgba(45, 212, 191, 0.12); color: #99f6e4; }
+.u1-tab { border: 2px dashed rgba(45, 212, 191, 0.55); border-radius: 14px; padding: 12px 14px 16px; background: linear-gradient(180deg, rgba(13, 52, 52, 0.28), rgba(6, 11, 22, 0)); }
+.u1-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.u1-head .page-title { margin: 0; }
+.badge.supp-badge { background: rgba(45, 212, 191, 0.16); border-color: rgba(45, 212, 191, 0.7); color: #99f6e4; font-weight: 800; letter-spacing: 0.08em; }
+.u1-panel { border-color: rgba(45, 212, 191, 0.45); }
+.u1-panel .panel-head h2 { color: #99f6e4; }
+.u1-controls { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.u1-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.u1-range svg { width: 100%; height: auto; display: block; }
+.u1-range svg text { font-family: var(--sans); fill: #c9d8ee; }
+.u1-range-label { font-size: 11.5px; color: #fde68a; font-weight: 700; margin-top: 4px; }
+.u1-code { font-family: var(--mono); font-size: 11px; background: #0a1324; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--border); }
+.u1-eval { border: 1px solid rgba(245, 158, 11, 0.6); background: linear-gradient(180deg, rgba(47, 33, 10, 0.72), rgba(13, 23, 42, 0.6)); border-radius: 10px; padding: 9px 11px; }
+.u1-eval h3 { margin: 0 0 4px; font-size: 12.5px; color: #fde68a; text-transform: uppercase; letter-spacing: 0.04em; }
+.u1-sha { font-family: var(--mono); font-size: 10.4px; color: var(--muted); overflow-wrap: anywhere; }
+table.data tr.u1row td { background: rgba(45, 212, 191, 0.06); }
+@media (max-width: 1100px) { .u1-grid { grid-template-columns: minmax(0, 1fr); } }

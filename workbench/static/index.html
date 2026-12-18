@@ -46,6 +46,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
           Methods &amp; disclosures
         </button>
+        <button class="nav-item nav-supp" data-tab="u1" type="button" title="Supplementary METRIX-U1 uncertainty report — not the primary decision">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h18M6 8v8M18 8v8"/></svg>
+          U1 supplement <span class="nav-badge supp">supplementary</span>
+        </button>
       </nav>
       <div class="sidebar-card" id="sidebar-state">
         <div class="sc-title">Session</div>
@@ -170,6 +174,15 @@
           <p class="page-intro">Read-only view of the versioned frozen artefacts in <code>results/v1_outer</code> (<code>policies_summary.csv</code>, <code>rows.csv</code>, <code>random_rows.csv</code>, <code>threshold_sensitivity_rows.csv</code>, <code>budget_sweep.csv</code>, <code>summary.json</code>). Retrospective and separate from the live replay; nothing here changes the policy.</p>
         </div>
         <div id="benchmark-content"><div class="loading-line"><span class="spinner"></span>Loading frozen benchmark artefacts…</div></div>
+      </section>
+
+      <!-- ============================= U1 SUPPLEMENT (supplementary, not primary) ============================= -->
+      <section class="tab hidden u1-tab" id="tab-u1">
+        <div class="u1-head">
+          <span class="badge supp-badge">SUPPLEMENTARY</span>
+          <h1 class="page-title">Supplementary: METRIX-U1 uncertainty report — not the primary decision</h1>
+        </div>
+        <div id="u1-content"><div class="loading-line"><span class="spinner"></span>Loading supplementary METRIX-U1 files…</div></div>
       </section>
 
       <!-- ============================= ABOUT ============================= -->
