@@ -130,5 +130,36 @@
     "question": "Approve U1 as a supplementary uncertainty report next to frozen v1?",
     "scope": "Supplementary uncertainty report + identifiability/VOI findings alongside frozen METRIX v1. Frozen v1 remains the primary method and primary decision policy; U1 does not replace it.",
     "not_yet_done": "Not merged into any main branch and not pushed; merge target and push require separate owner instruction."
+  },
+  "post_merge_status": {
+    "updated": "2026-12-18 ~08:32 ICT (Claude, final completion directive)",
+    "merged_into_main": "651fac9 (merge of claude/metrix-u1 @ 9dcc461), pushed to origin/main",
+    "worktree_note": "G:\\michack3-u1 / branch claude/metrix-u1 is historical; current paths are in G:\\michack3-wb (main)",
+    "frozen_v1_modified": false,
+    "v100_results_sha256_rechecked": {
+      "u1_comparison.csv": true,
+      "u1_decision_traces.csv": true,
+      "u1_figure_uncertainty_vs_agreement.png": true,
+      "u1_identifiability.json": true,
+      "u1_summary.json": true,
+      "u1_training_crossfit_records.csv": true,
+      "u1_voi_retrospective.csv": true
+    },
+    "verification_addendum": "claude_u1/METRIX-U1-CORRECTIONS-v1.0.1.md",
+    "v101_outputs": {
+      "u1_v101_sensitivity.csv": "b68164f75e6c98d43f153b5e536dfd78d33f0834c37311aee3e07ae6405a8e31",
+      "u1_v101_verification.json": "1534365d28c70440ddff819bc25702cc3dc8427ccd7abb5769987256f31cc0bf"
+    },
+    "v101_command": "python claude_u1/verify_u1_v101.py --data G:/michack3-work/data/processed",
+    "claims_withdrawn_or_narrowed": [
+      "2/3 rank bound (withdrawn)",
+      "82.7% common-mode as physical attribution",
+      "BSE-high cannot help",
+      "f\u00b1u_sens containment",
+      "'certify' terminology"
+    ],
+    "figures": "claude_u1/figures/ (see CAPTIONS.md)",
+    "workbench_integration": "workbench/u1_supplement.py + 'U1 supplement' panel (see workbench/README.md)",
+    "verification_status": "see docs/EXPECTED-OUTPUT-MATRIX-FINAL.md"
   }
 }

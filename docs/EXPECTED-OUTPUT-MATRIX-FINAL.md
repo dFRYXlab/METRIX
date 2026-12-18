@@ -1,0 +1,68 @@
+# METRIX — Final Expected Output requirement matrix (evidence-backed)
+
+**Date:** 2026-12-18, about 08:45 ICT.
+**Prepared by:** Claude (Opus 5.5, `claude-opus-5-5`).
+**Base:** `main` at `651fac9` plus the uncommitted completion work, recorded in the commit that adds this file.
+**What this file adds:** it re-checks `docs/EXPECTED-OUTPUT-CHECKLIST.md` against the official text and does not replace it. That checklist holds the full per-row numbers.
+**Status rule:** PASS needs an executed and verified artefact. Existing documentation alone does not count.
+
+## Status vocabulary
+
+Each requirement row is placed on a maturity ladder:
+
+| Code | Meaning |
+|---|---|
+| Impl | implemented |
+| Exec | executed |
+| Ver | numerically verified |
+| Sci | scientifically supported |
+| UI | integrated into the Workbench |
+| Pres | presentation-ready |
+
+## Official text (verbatim, from the challenge page provided by the owner)
+
+> **Challenge.** … Build a workflow that estimates eutectic-carbide area fraction, reports uncertainty, and decides whether to accept the measurement, request another available observation or flag an unreliable result. Use registered images of the same regions under low/high-dwell and SE/BSE settings. Begin with robust measurement and acceptance/rejection; extend to acquisition decisions through replay of recorded views.
+>
+> **Expected output.** A useful result is an executable notebook and decision trace showing when extra observations help and when they do not. Compare measurement error, accepted-region coverage, wrong-stop rate and cumulative observation cost against fixed acquisitions and random upgrades. Evaluate on held-out specimens and include the training-average fraction as a sanity baseline. This is a controlled proof of concept using recorded data; cost is a documented dwell-based proxy.
+
+## Matrix
+
+Notation:
+- "v1" = frozen METRIX v1 (`METRIX_adaptive`, T = 0.70).
+- "U1" = the supplementary METRIX-U1 report.
+- Figure paths are under `claude_u1/figures/`.
+
+| # | Exact requirement | Implementation | Experimental evidence | Visual evidence | Verification procedure | Result | Status | Maturity reached | Remaining limitation | Corrective action |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R1 | "estimates eutectic-carbide area fraction" | `src/reliable_sem/v1_final.py` (Otsu + SE offset + BSE/SE fusion) | `results/v1_outer/rows.csv`, 12 ROIs × policies | fig2, fig3, fig4 | Workbench start re-checks all 12 ROIs against `rows.csv` (12/12, 0 mismatch); fig2 recomputed masks against `rows.csv` | Fraction in [0, 1] for 12/12 ROIs. All-region MAE 11.32 pp (v1). **Accuracy is poor:** 0 of 3 specimens below 5 pp all-region MAE | **PARTIAL**: it executes and is verified, but is not accurate at the 5 pp tolerance | Impl, Exec, Ver, UI, Pres | specimen bias 8–13 pp; approximate references | none possible before the deadline; disclosed |
+| R2 | "reports uncertainty" | v1: mask disagreement D and `reliability_score = 1 − D` (not a probability). U1: u_sens, u_det, B_train and a non-identifiability status | `claude_u1/results/u1_decision_traces.csv`; `results_v101/` | fig6; Workbench U1 panel | v1.0.1 verification script; terminology audit | Uncertainty is reported but is **non-probabilistic**. The reference falls inside the U1 envelope for 10/12 ROIs (mean half-width 21.6 pp). The image-only range covers 6/12. f ± u_sens covers the threshold-perturbed estimates for 0/12 (corrected in v1.0.1) | **PARTIAL**: reported, but not calibrated | Impl, Exec, Ver, UI | n = 3 specimens; the envelope is a heuristic | terminology corrected (`METRIX-U1-CORRECTIONS-v1.0.1.md`) |
+| R3 | "decides whether to accept …, request another available observation or flag an unreliable result" | `decide_final` returns ACCEPT, REQUEST BSE-high or ABSTAIN | `rows.csv`, `f_replay_trace.csv` | Workbench replay (screenshots); fig4, fig5 | Workbench replay of `AsCast_Detail_Nital`: REQUEST then ABSTAIN; 32+ Workbench tests | All three actions occur: 11 ACCEPT, 1 REQUEST then ABSTAIN | **PASS** (functional) | Impl, Exec, Ver, UI, Pres | decision quality covered in R7 | — |
+| R4 | "executable notebook" | `notebooks/01`, `02`, `03` | Notebook 03 stored with 11/11 cells executed and 0 errors. Notebooks 01 and 02 have **0 executed cells stored** | — | `nbformat` inspection on 2026-12-18 | Only notebook 03 has stored outputs; 01 and 02 are executable code without stored outputs | **PARTIAL** | Impl, Exec (03 only) | no Colab cloud run | run 02 in Colab before submission (owner) |
+| R5 | "decision trace" | `rows.csv` per ROI; `f_replay_trace.csv` (37 steps); Workbench decision-trace table; U1 `access_log` | files listed | Workbench trace panel (screenshots); fig3, fig4 | trace re-derived in the Workbench (12/12 match) | Per-step trace with view, cost and decision | **PASS** | Impl, Exec, Ver, UI, Pres | — | — |
+| R6 | "showing when extra observations help and when they do not" | v1 escalation (1 ROI); U1 retrospective value-of-information analysis; supplementary T-grid | `u1_voi_retrospective.csv`; `results/supplementary/c_per_roi_view_effects.csv`, `d_immediate_abstain_tgrid.csv` | **fig5** | `verify_u1_v101.py` section 5.3 | BSE-high: mean +0.84 pp, median +0.09 pp, 7/12 improved, best +7.49, worst −0.75 pp. 5 pp status changed for 0/12 ROIs at 12.5× per-ROI cost. **Retrospective only:** at T = 0.70, v1 acquired BSE-high for just 1 ROI, and it did not help (−0.16 pp) | **PARTIAL**: well documented, but mostly retrospective; in practice the extra observation rarely helps | Impl, Exec, Ver, Pres (UI for v1 only) | 1 policy-acquired escalation; no prospective test | disclosed in the fig5 labels |
+| R7 | "Compare measurement error, accepted-region coverage, wrong-stop rate and cumulative observation cost against fixed acquisitions and random upgrades" | `run_outer.py` policies; 20-seed random; exact enumeration controls | `policies_summary.csv`; `e_matched_*` | **fig7**; Workbench Benchmark tab | numbers re-read from the CSVs | **v1 vs always-low:** 11.32 vs 15.67 pp all-region MAE, cost 20.6 M vs 5.0 M. **vs always-high:** 14.41 pp, 130.9 M. **vs random equal-cost:** 11.27 ± 0.06 pp all-region MAE, coverage 1.0, 8 wrong stops; v1 has 11/12 coverage and 7 wrong stops. **Not better than random on all-region MAE.** v1's accepted-MAE advantage (8.20) comes mainly from abstaining on the one gross failure | **PASS** that the comparison was done. **FAIL** for "demonstrably useful trade-off vs random" | Impl, Exec, Ver, UI, Pres | effective n = 3; outer data exposed | reported honestly; no superiority claim |
+| R8 | "Evaluate on held-out specimens" | 3 specimen-held-out folds; guarded label loaders | `summary.json` folds; `g_provenance_audit.json` | fig2 and fig4 show per-specimen results | U1 `AccessViolation` tests; the poisoned-label replay | Held out per specimen. **The outer test was exposed before the freeze**, so the results are retrospective | **PARTIAL**: the protocol PASSes, but the evaluation is not pristine | Impl, Exec, Ver | exposure | disclosed everywhere |
+| R9 | "include the training-average fraction as a sanity baseline" | `training_mean` policy | `policies_summary.csv`: 14.26 pp, 12/12 wrong stops | fig7 | numbers match the organiser baseline (14.26) | included | **PASS** | Impl, Exec, Ver, UI, Pres | — | — |
+| R10 | "cost is a documented dwell-based proxy" | `view_cost` = dwell_s × 10⁶ × pixels | `rows.csv` `cost_proxy` | fig5, fig7; Workbench | Workbench checks cost against frozen rows (exact) | documented and labelled "proxy, not time or dose" | **PASS** | all six | — | — |
+| R11 | "Use registered images of the same regions under low/high-dwell and SE/BSE settings" | 4 views per ROI loaded | `index.json`, 48 `.npy` files | **fig1** | figure uses the real `.npy` files | All 4 views are shown. v1 uses BSE-low, SE-low and BSE-high; **SE-high is not used by v1** | **PASS** | Impl, Exec, UI (3 views), Pres | SE-high unused | — |
+| R12 | "Begin with robust measurement and acceptance/rejection" | v1 gate on D | `rows.csv` | fig3, fig4 | — | The gate rejects the gross failure (`AsCast_Detail_Nital`, 40.5 pp). It accepts all 4 Q980_9h_AC ROIs, and all 4 are wrong (> 5 pp) | **PARTIAL**: robust to gross failures, blind to shared bias | Impl, Exec, Ver, UI, Pres | shared bias cannot be identified from the acquired views (U1, Proposition 1) | U1 reports this explicitly |
+| R13 | "extend to acquisition decisions through replay of recorded views" | `core.Replay`; Workbench replay state machine | `f_replay_trace.csv` | Workbench screenshots | Workbench tests; U1 `SequentialStore` tests | replay works; unacquired views return 403 | **PASS** | all six | — | — |
+| R14 | "controlled proof of concept using recorded data" | — | — | — | — | Claims kept retrospective throughout | **PASS** (scope respected) | — | — | — |
+
+## Summary
+
+| Status | Count | Rows |
+|---|---|---|
+| PASS | 7 | R3, R5, R9, R10, R11, R13, R14 |
+| PASS (comparison done) / FAIL (superiority over random) | 1 | R7 |
+| PARTIAL | 6 | R1, R2, R4, R6, R8, R12 |
+| NOT TESTED | 0 | — |
+
+Prospective acquisition usefulness is not tested. No dataset for it exists.
+
+**Bottom line.** The deliverable *form* required by the Expected Output is met (trace, comparison, held-out folds, baseline, cost proxy). The notebook is only partly met: only notebook 03 has stored outputs. The *scientific outcome* is a well-documented negative or partial result:
+- METRIX v1 does not beat equal-cost random upgrades on all-region MAE.
+- v1 accepts systematically biased measurements; 7 of its 11 acceptances are wrong at 5 pp.
+- The extra observation rarely helps.
+
+These are legitimate findings for a "know when to stop" proof of concept, provided they are presented as such. They do not support any claim of a reliable measurement system.
