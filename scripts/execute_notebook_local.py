@@ -52,13 +52,37 @@ def main(path):
             else:
                 current.append({"output_type": "display_data", "metadata": {}, "data": {"text/plain": repr(o)}})
 
-    ipy = types.ModuleType("IPython")
-    ipd = types.ModuleType("IPython.display")
+    # Provide display(Markdown/Image) capture. If a real IPython is installed, only its display
+    # submodule functions are shadowed for capture; otherwise a minimal stand-in package is used.
+    try:
+        import IPython  # noqa: F401
+        import IPython.display as ipd
+    except ImportError:
+        ipy = types.ModuleType("IPython")
+        ipy.version_info = (0, 0)
+        ipy.get_ipython = lambda: None
+        ipd = types.ModuleType("IPython.display")
+        ipy.display = ipd
+        sys.modules["IPython"] = ipy
+        sys.modules["IPython.display"] = ipd
     ipd.Markdown, ipd.Image, ipd.display = Markdown, Image, display
-    ipy.display = ipd
-    sys.modules.setdefault("IPython", ipy)
-    sys.modules["IPython.display"] = ipd
+    import matplotlib.pyplot as plt
 
+    # Intercept `pip install` calls made by notebook setup cells: this harness must not modify any
+    # Python environment. The package is importable from ./src (added to sys.path above). Every
+    # intercepted call is recorded in the notebook metadata.
+    import subprocess
+    intercepted = []
+    _real_run = subprocess.run
+
+    def _guarded_run(cmd, *a, **k):
+        if isinstance(cmd, (list, tuple)) and "pip" in [str(c) for c in cmd] and "install" in [str(c) for c in cmd]:
+            intercepted.append(" ".join(str(c) for c in cmd))
+            print("[harness] pip install intercepted (no environment change): " + " ".join(str(c) for c in cmd[2:]))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        return _real_run(cmd, *a, **k)
+
+    subprocess.run = _guarded_run
     ns = {"__name__": "__main__"}
     n = 0
     errors = 0
@@ -82,6 +106,12 @@ def main(path):
             outs.append({"output_type": "stream", "name": "stdout", "text": buf_out.getvalue()})
         if buf_err.getvalue():
             outs.append({"output_type": "stream", "name": "stderr", "text": buf_err.getvalue()})
+        for num in plt.get_fignums():  # figures shown by the cell (Agg backend: plt.show() is a no-op)
+            fb = io.BytesIO()
+            plt.figure(num).savefig(fb, format="png", dpi=100, bbox_inches="tight")
+            current.append({"output_type": "display_data", "metadata": {},
+                            "data": {"image/png": base64.b64encode(fb.getvalue()).decode(), "text/plain": "<Figure>"}})
+        plt.close("all")
         outs.extend(current)
         if err:
             outs.append(err)
@@ -89,7 +119,7 @@ def main(path):
         cell["execution_count"] = n
     nb.setdefault("metadata", {})["metrix_local_execution"] = {
         "harness": "scripts/execute_notebook_local.py", "python": sys.version.split()[0],
-        "code_cells": n, "errors": errors}
+        "code_cells": n, "errors": errors, "intercepted_pip_install": intercepted}
     dst = src.with_name(src.stem + ".executed.ipynb")
     dst.write_text(json.dumps(nb, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"{dst.name}: {n} code cells executed, {errors} errors")
