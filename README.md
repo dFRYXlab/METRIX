@@ -10,7 +10,7 @@ METRIX measures the **eutectic-carbide area fraction** in high-chromium cast iro
 
 ## Visual evidence at a glance (18 Dec 2026)
 
-Every panel below is drawn from the real starter SEM `.npy` images and the frozen result files. The script is [`claude_u1/make_figures.py`](claude_u1/make_figures.py); captions, source files and limitations are in [`claude_u1/figures/CAPTIONS.md`](claude_u1/figures/CAPTIONS.md). The official Expected Output is checked requirement by requirement in **[`docs/EXPECTED-OUTPUT-MATRIX-FINAL.md`](docs/EXPECTED-OUTPUT-MATRIX-FINAL.md)**: 7 PASS, 6 PARTIAL, and 1 row (R7) that splits into PASS for the comparison and FAIL for "better than random".
+Every panel below is drawn from the real starter SEM `.npy` images and the frozen result files. The script is [`claude_u1/make_figures.py`](claude_u1/make_figures.py); captions, source files and limitations are in [`claude_u1/figures/CAPTIONS.md`](claude_u1/figures/CAPTIONS.md). The official Expected Output is checked requirement by requirement in **[`docs/EXPECTED-OUTPUT-MATRIX-FINAL.md`](docs/EXPECTED-OUTPUT-MATRIX-FINAL.md)**: 8 PASS, 5 PARTIAL, and 1 row (R7) that splits into PASS for the comparison and FAIL for "better than random". An executed copy of the results notebook is [`notebooks/02_METRIX_v1_results.executed.ipynb`](notebooks/02_METRIX_v1_results.executed.ipynb).
 
 **Honest summary.**
 - Frozen METRIX v1 runs end to end, with decision traces, held-out folds, controls and a cost proxy.
