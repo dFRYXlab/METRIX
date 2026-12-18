@@ -20,24 +20,26 @@ Requirements: matplotlib, Pillow, numpy, python-pptx, qrcode (all already instal
 
 ## Visual sources (actual outputs only; nothing synthesised)
 
-- Section 4: `claude_u1/figures/fig2_segmentation.png` (real BSE-low SEM crops, Otsu masks, reference, FP/FN maps).
-- Section 5: `claude_u1/figures/fig4_failures.png`.
-- Section 6: `claude_u1/figures/fig7_policy_comparison.png`.
-- Section 7: `claude_u1/figures/fig6_uncertainty.png`.
-- Left column under section 9: `workbench/docs/screenshots/final-2026-12-18/ui_c_abstain_AsCast_Detail_Nital_1920x1080.png`. This is the actual Workbench screenshot (1920 × 1080) of REQUEST BSE-high → ABSTAIN.
+Poster-specific panels are drawn by `claude_u1/make_figures.py --poster` into `claude_u1/figures/poster_panels/` at the **physical size they occupy on the poster** (placed 1:1, no rescaling), so their font sizes are the printed sizes: ticks 27 pt, axis labels 33 pt, panel labels 40 pt, annotations 26 pt (smallest 26 pt; see `poster_panels/panel_audit.json`).
+
+- Section 4: `poster_panels/p_segmentation.png` (2 held-out ROIs: BSE-low, mask overlay, reference, FP/FN; central 1024 x 576 px crop shown, values for the full ROI).
+- Section 5: `poster_panels/p_gross_failure.png` (AsCast_Detail_Nital: REQUEST BSE-high, ABSTAIN) and `poster_panels/p_bse_compare.png` (Q980_9h_AC_Overview_Nital BSE-low vs BSE-high, zoom + mask; 0/12 5 pp outcome changes).
+- Section 6: `poster_panels/p_policies_2x2.png` (+ vector `.pdf`): Fig. 7 recomposed as 2 x 2 (A) all-region MAE, (B) accepted coverage, (C) wrong stops, (D) cumulative cost proxy; same sources and values as fig7 (`results/v1_outer/policies_summary.csv`, `random_rows.csv`, `claude_u1/results/u1_comparison.csv`, `results/supplementary/d_policy_comparison.csv`).
+- Section 5 (bottom): the newest `workbench/docs/screenshots/final-2026-12-18/ui2_*abstain*1920x1080.png` at build time (fallback `ui_c_abstain_AsCast_Detail_Nital_1920x1080.png`), cropped to the main working area (sidebar and bottom strip removed).
 - Section 3: the workflow diagram is drawn by `draw_workflow()` and follows frozen v1 `decide_final` (T = 0.70).
-- The QR code encodes `https://github.com/dFRYXlab/METRIX`. It is generated with the installed `qrcode` package.
+- The QR code encodes `https://github.com/dFRYXlab/METRIX`.
 
 ## Where the numbers come from
 
 All numbers are copied from these files; none are computed in the poster script:
-- `docs/EXPECTED-OUTPUT-MATRIX-FINAL.md`: 8 PASS / 5 PARTIAL; R7 superiority FAIL; 11.32 vs 11.27 pp; 7/11 wrong acceptances; status change for 0/12.
+- `docs/EXPECTED-OUTPUT-MATRIX-FINAL.md`: 15 requirements, 9 PASS / 5 PARTIAL; R7 superiority FAIL; 11.32 vs 11.27 pp; 7/11 wrong acceptances; status change for 0/12.
 - `claude_u1/figures/CAPTIONS.md`: Fig. 2 errors 0.3, 17.1 and 10.0 pp; 4/12 successes; D_low range 0.54–0.68; 6/7 same-sign errors; D_low 0.92; the Fig. 7 table.
 - `README.md`: training-observed bias 11.6–14.6 pp; U1 τ = 5 accepts 0/12.
 
 ## Known limitations of the poster
 
-- Fig. 7 (section 6) and Fig. 2 (placed at 84 % of column width by `fit()`) have small internal labels. A 2 × 2 re-layout of Fig. 7 was requested but was not done before the deadline.
-- Figure-internal labels are smaller than the 28 pt body text (about 10–16 pt at print size) because whole multi-panel figures are placed at column width. They stay legible at reading distance but not at 1.5 m.
-- Fonts in PowerPoint: the PPTX uses explicit line breaks, wrapped with the same font metrics as the PDF. Small reflow differences are possible on systems without Times New Roman.
+- The Workbench screenshot is placed at about 0.66 of column width (cropped); its UI text is small at print size by nature (it is a 1920 x 1080 screen capture).
+- Fig. 7 policy names are set at 27 pt with an 8.6 mm row pitch, so neighbouring labels are close but do not overlap.
+- Fig. 6 (U1 intervals) is no longer placed on the poster; U1 is summarised in section 7 and in panels (A)-(D) of section 6.
+- Fonts in PowerPoint: explicit line breaks, wrapped with the PDF font metrics. Small reflow differences are possible without Times New Roman. The scientific-contribution box border is not drawn in the PPTX (fill only).
 - The poster is a draft for owner review and is not approved for printing or submission.

@@ -44,7 +44,7 @@ PT = 25.4 / 72                 # mm per point
 C = dict(blue="#0072B2", orange="#D55E00", green="#009E73", sky="#56B4E9",
          grey="#7F7F7F", dark="#1A1A1A", light="#EEF4FA", rule="#0072B2")
 
-S_TITLE, S_SUB, S_HEAD, S_BODY, S_SMALL, S_CAP = 96, 40, 50, 29, 26, 24
+S_TITLE, S_SUB, S_HEAD, S_BODY, S_SMALL, S_CAP = 92, 40, 46, 28, 26, 25
 IMG_DPI = 240                  # placed-image resolution in the PDF
 LEAD = 1.22                    # line spacing factor
 
@@ -133,18 +133,18 @@ def add_head(x, y, w, num, s):
 # ---------------------------------------------------------------- header
 def build_header():
     add_rect(0, 0, W, 9, C["blue"])
-    tw = W - 2 * M - 125
-    y = add_text(M, 18, tw, "METRIX \u2014 Knowing when to stop in SEM carbide metrology", S_TITLE, C["dark"])
-    y = add_text(M, y + 3, tw,
+    qsz = 84
+    tw = W - 2 * M - qsz - 30
+    y = add_text(M, 17, tw, "METRIX \u2014 Knowing when to stop in SEM carbide metrology", S_TITLE, C["dark"])
+    y = add_text(M, y + 2, tw,
                  "dFRYX LAB  |  Microscopy Hackathon 3  |  Challenge 3.19 \u201cKnow When to Stop\u201d",
                  S_SUB, C["blue"])
-    qsz = 100
     qx = W - M - qsz
-    EL.append(dict(kind="qr", x=qx, y=18, w=qsz, h=qsz, data="https://github.com/dFRYXlab/METRIX"))
-    add_text(qx - 25, 18 + qsz + 2, qsz + 50, "github.com/dFRYXlab/METRIX", 20, C["dark"], "center")
-    yb = max(y, 18 + qsz + 12) + 4
+    EL.append(dict(kind="qr", x=qx, y=17, w=qsz, h=qsz, data="https://github.com/dFRYXlab/METRIX"))
+    add_text(qx - 30, 17 + qsz + 2, qsz + 60, "github.com/dFRYXlab/METRIX", 20, C["dark"], "center")
+    yb = max(y, 17 + qsz + 11) + 3
     add_rect(M, yb, W - 2 * M, 0.8, C["grey"])
-    return yb + 8
+    return yb + 7
 
 
 # ---------------------------------------------------------------- workflow diagram (drawn natively)
@@ -188,113 +188,134 @@ def draw_workflow(ax, x, y, w, h):
 
 
 # ---------------------------------------------------------------- content
-GAP = 9.0
-FOOT_H = 82.0
+GAP = 8.0
+PANELS = FIG / "poster_panels"
 
 
-def left_column(y, sc):
-    y = add_head(XL, y, COLW, "1", "Background & objective")
-    y = add_text(XL, y, COLW,
-                 "Carbide area fraction in high-chromium cast iron (HCCI) is measured from SEM images. "
-                 "Cheap short-dwell views are noisy; long dwell costs time. When is a measurement good "
-                 "enough to stop?")
-    y = add_text(XL, y + 2, COLW,
-                 "Objective: estimate the fraction, report uncertainty, and decide ACCEPT / REQUEST "
-                 "another recorded view / ABSTAIN; compare error, coverage, wrong stops and cost "
-                 "against fixed and random acquisition on held-out specimens.", color=C["blue"])
-    y = add_head(XL, y + GAP, COLW, "2", "Dataset")
-    y = add_text(XL, y, COLW,
-                 "\u2022 Open HCCI SEM dataset, CC BY 4.0, doi:10.5281/zenodo.21931379\n"
-                 "\u2022 3 specimens (AsCast, Q980_0h_WC, Q980_9h_AC) \u00d7 4 ROIs = 12 ROIs\n"
-                 "\u2022 Registered SE/BSE \u00d7 low/high dwell (48 images) + approximate reference\n"
-                 "\u2022 Specimen-held-out: train on 2 specimens, test on the third (3 folds)")
-    y = add_head(XL, y + GAP, COLW, "4", "Actual SEM images & segmentation")
-    y = add_image(XL, y + 1, COLW, FIG / "fig2_segmentation.png", "fig2_segmentation", scale=sc)
-    y = add_text(XL, y + 2, COLW,
-                 "BSE-low Otsu mask vs reference (held-out). (A) success, fused error 0.3 pp; "
-                 "(B, C) accepted but wrong, 17.1 and 10.0 pp.", S_CAP)
-    y = add_head(XL, y + GAP, COLW, "6", "Benchmark: accuracy \u2013 coverage \u2013 cost")
-    y = add_image(XL, y + 1, COLW, FIG / "fig7_policy_comparison.png", "fig7_policy_comparison", scale=1.0)
-    y = add_text(XL, y + 2, COLW,
-                 "\u2022 v1: MAE 11.32 pp, coverage 0.92, 7 wrong stops, cost 20.6\u00d710\u2076\n"
-                 "\u2022 Equal-cost random: 11.27 \u00b1 0.06 pp, coverage 1.00, 8 wrong stops\n"
-                 "\u2022 Always BSE-high 14.41 pp at 130.9\u00d710\u2076; training mean 14.26 pp")
-    y = add_head(XL, y + GAP, COLW, "9", "Limitations")
-    y = add_text(XL, y, COLW,
-                 "\u2022 n = 3 specimens (12 ROIs); outer test exposed \u2192 retrospective\n"
-                 "\u2022 Approximate annotations; cost proxy is not dose or time; no verified scale")
-    shot = SHOTS / "ui_c_abstain_AsCast_Detail_Nital_1920x1080.png"
-    y = add_image(XL, y + GAP, COLW, shot, "workbench_ui_abstain", border=True, scale=0.80 * sc)
-    y = add_text(XL, y + 1.5, COLW, "METRIX Workbench (actual screenshot, 1920\u00d71080): "
-                 "REQUEST BSE-high \u2192 ABSTAIN", 20, C["grey"], "center")
-    return y
+def latest_shot() -> Path:
+    """Newest ui2_*abstain*1920x1080.png if present, else the frozen ui_c abstain screenshot."""
+    c = sorted(SHOTS.glob("ui2_*abstain*1920x1080.png"), key=lambda p: p.stat().st_mtime)
+    return c[-1] if c else SHOTS / "ui_c_abstain_AsCast_Detail_Nital_1920x1080.png"
 
 
-def right_column(y, sc):
-    y = add_head(XR, y, COLW, "3", "Method: sequential acquisition")
-    y = build_workflow(XR, y + 1, COLW, 165)
-    y = add_text(XR, y + 3, COLW,
-                 "Frozen METRIX v1. Cost proxy = dwell [\u00b5s] \u00d7 pixels over requested views "
-                 "(a proxy, not time or dose). Unacquired views stay unreadable (replay).", S_CAP)
-    y = add_head(XR, y + GAP, COLW, "5", "Success and failure examples")
-    y = add_image(XR, y + 1, COLW, FIG / "fig4_failures.png", "fig4_failures", scale=sc)
-    y = add_text(XR, y + 2, COLW,
-                 "4/12 accepted within 5 pp. 7 wrong stops, all with D_low 0.54\u20130.68 < T; 6/7 share "
-                 "the error sign in BSE and SE. (D) gross failure: D_low 0.92 \u2192 BSE-high \u2192 ABSTAIN.",
-                 S_CAP)
-    y = add_head(XR, y + GAP, COLW, "7", "U1: what detector agreement cannot see")
-    y = add_image(XR, y + 1, COLW, FIG / "fig6_uncertainty.png", "fig6_uncertainty", scale=sc)
-    y = add_text(XR, y + 2, COLW,
-                 "\u2022 Agreement cannot detect a bias shared by both detectors\n"
-                 "\u2022 Training-observed bias 11.6\u201314.6 pp > 5 pp tolerance\n"
-                 "\u2022 U1 \u03c4 = 5 pp accepts 0/12: 0 wrong stops at 0 coverage \u2014 not superior")
-    y = add_head(XR, y + GAP, COLW, "8", "Expected Output assessment")
-    y = add_text(XR, y, COLW,
-                 "\u2022 14 requirements: 8 PASS, 5 PARTIAL; R7 comparison done, superiority FAIL\n"
-                 "\u2022 v1 NOT better than equal-cost random on all-region MAE (11.32 vs 11.27 pp)\n"
-                 "\u2022 7/11 acceptances wrong at 5 pp; extra BSE-high changes 0/12 outcomes")
-    return y
+def add_box(x, y, w, title, body, face="#EEF4FA", edge=C["blue"], pad=9.0):
+    """Shaded box with heading + text; rectangle is sized after the text is wrapped."""
+    r = dict(kind="rect", x=x, y=y, w=w, h=0, face=face, edge=edge, lw=2.5)
+    EL.append(r)
+    yy = add_text(x + pad, y + pad, w - 2 * pad, title, 36, C["blue"])
+    yy = add_text(x + pad, yy + 1.5, w - 2 * pad, body, S_BODY)
+    r["h"] = yy + pad - y
+    return yy + pad
+
+
+def band_a(y):
+    yl = add_head(XL, y, COLW, "1", "Background & objective")
+    yl = add_text(XL, yl, COLW,
+                  "Carbide area fraction in high-chromium cast iron (HCCI) is measured from SEM images. "
+                  "Short-dwell views are cheap but noisy; long dwell costs time. When is a measurement good "
+                  "enough to stop?")
+    yl = add_text(XL, yl + 2, COLW,
+                  "Objective: estimate the fraction, report uncertainty, decide ACCEPT / REQUEST another "
+                  "recorded view / ABSTAIN, and compare error, coverage, wrong stops and cost against fixed "
+                  "and random acquisition on held-out specimens.", color=C["blue"])
+    yl = add_head(XL, yl + GAP, COLW, "3", "Method: sequential acquisition")
+    yl = build_workflow(XL, yl + 1, COLW, WF_H)
+    yl = add_text(XL, yl + 3, COLW,
+                  "Frozen METRIX v1. Cost proxy = dwell [\u00b5s] \u00d7 pixels over requested views "
+                  "(a proxy, not time or dose). Unacquired views stay unreadable (replay).", S_CAP)
+    yr = add_head(XR, y, COLW, "2", "Dataset")
+    yr = add_text(XR, yr, COLW,
+                  "\u2022 Open HCCI SEM dataset, CC BY 4.0, doi:10.5281/zenodo.21931379\n"
+                  "\u2022 3 specimens \u00d7 4 ROIs = 12 ROIs; registered SE/BSE \u00d7 low/high dwell\n"
+                  "\u2022 Specimen-held-out: train on 2 specimens, test on the third (3 folds)")
+    yr = add_head(XR, yr + GAP, COLW, "4", "Actual SEM images & segmentation")
+    yr = add_image(XR, yr + 1, COLW, PANELS / "p_segmentation.png", "p_segmentation")
+    yr = add_text(XR, yr + 2, COLW,
+                  "Held-out BSE-low Otsu masks vs approximate reference (central 1024 \u00d7 576 px shown; values "
+                  "are for the full ROI). (B) passes the agreement gate but is wrong.", S_CAP)
+    return yl, yr
+
+
+def band_b(y):
+    y = add_head(XL, y, W - 2 * M, "6", "Benchmark: accuracy \u2013 coverage \u2013 cost (12 held-out ROIs)")
+    return add_image(XL, y + 1, W - 2 * M, PANELS / "p_policies_2x2.png", "p_policies_2x2")
+
+
+def band_c(y):
+    yl = add_head(XL, y, COLW, "5", "Failure and additional acquisition")
+    yl = add_image(XL, yl + 1, COLW, PANELS / "p_gross_failure.png", "p_gross_failure")
+    yl = add_image(XL, yl + 3, COLW, PANELS / "p_bse_compare.png", "p_bse_compare")
+    shot = latest_shot()
+    yl = add_image(XL, yl + GAP, COLW, shot, "workbench_ui_abstain", crop=(0.115, 0.08, 1.0, 0.80), border=True, scale=SHOT_SCALE)
+    yl = add_text(XL, yl + 1.5, COLW, "METRIX Workbench (actual 1920\u00d71080 screenshot, cropped): "
+                  "REQUEST BSE-high \u2192 ABSTAIN", 22, C["grey"], "center")
+    print("screenshot:", shot.name) if PRINT else None
+    yr = add_head(XR, y, COLW, "7", "U1: what detector agreement cannot see")
+    yr = add_text(XR, yr, COLW,
+                  "\u2022 Training-observed bias 11.6\u201314.6 pp > 5 pp tolerance; 6/7 wrong stops share the error sign in BSE and SE\n"
+                  "\u2022 U1 \u03c4 = 5 pp accepts 0/12: 0 wrong stops at 0 coverage \u2014 not superior")
+    yr = add_head(XR, yr + GAP, COLW, "8", "Expected Output assessment")
+    yr = add_text(XR, yr, COLW,
+                  "\u2022 15 requirements: 9 PASS, 5 PARTIAL; R7 comparison done, superiority FAIL\n"
+                  "\u2022 v1 11.32 pp vs equal-cost random 11.27 \u00b1 0.06 pp: NOT better\n"
+                  "\u2022 7/11 acceptances wrong at 5 pp; METRIX-v2 also does not beat random")
+    yr = add_box(XR, yr + GAP, COLW, "Scientific contribution",
+                 "(i) Detector agreement \u2260 accuracy: an error shared by BSE and SE is invisible to agreement.\n"
+                 "(ii) More acquisition of the same modality does not remove shared error (0/12 outcomes change).\n"
+                 "(iii) Reliability, coverage and cost interact: abstaining raises accepted accuracy only by "
+                 "lowering coverage; v1's gain came from one gross failure.")
+    yr = add_head(XR, yr + GAP, COLW, "9", "Limitations & conclusion")
+    yr = add_text(XR, yr, COLW,
+                  "\u2022 n = 3 specimens (12 ROIs); outer test exposed \u2192 retrospective; approximate "
+                  "annotations; cost proxy is not dose or time\n"
+                  "\u2022 Conclusion: v1 is a working, traceable accept / request / abstain loop that catches the gross failure but "
+                  "not shared bias. Knowing when to stop needs an independent reference signal.", color=C["blue"])
+    yr = add_text(XR, yr + 3, COLW,
+                  "Workbench (left) replays every decision with trace and cost; executed notebooks 01\u201303 "
+                  "and all figures regenerate from the frozen results.")
+    return yl, yr
+
+
+SHOT_SCALE = 1.0
+WF_H = 158
+PRINT = False
 
 
 def footer(y):
-    y = add_head(XL, y, W - 2 * M, "10", "Conclusions")
-    cw = W - 2 * M
-    yc = add_text(XL, y, cw,
-                  "\u2022 METRIX v1 is a working, traceable accept / request / abstain loop with replay and a "
-                  "cost proxy; it catches the gross failure but not shared specimen bias, so most stops are wrong.\n"
-                  "\u2022 Knowing when to stop needs an independent reference signal, not only detector agreement.")
-    yr = add_text(XL, yc + 3, cw,
-                  "References: [1] Challenge 3.19, github.com/DL4EM/michack3-reliable-sem  "
-                  "[2] HCCI SEM dataset, Zenodo, doi:10.5281/zenodo.21931379 (CC BY 4.0)  "
-                  "[3] Otsu N., IEEE Trans. SMC 9, 62\u201366 (1979)  |  Code: github.com/dFRYXlab/METRIX",
-                  22, C["dark"])
-    return yr
+    add_rect(M, y, W - 2 * M, 0.8, C["grey"])
+    return add_text(XL, y + 3, W - 2 * M,
+                    "References: [1] Challenge 3.19, github.com/DL4EM/michack3-reliable-sem  "
+                    "[2] HCCI SEM dataset, Zenodo, doi:10.5281/zenodo.21931379 (CC BY 4.0)  "
+                    "[3] Otsu N., IEEE Trans. SMC 9, 62\u201366 (1979)  |  Code: github.com/dFRYXlab/METRIX",
+                    22, C["dark"])
 
 
-def build(sc_l=1.0, sc_r=1.0):
+BANDS = {}
+
+
+def build():
     EL.clear()
     y0 = build_header()
-    yl = left_column(y0, sc_l)
-    yr = right_column(y0, sc_r)
-    yb = footer(max(yl, yr) + GAP + 2)
-    return yl, yr, yb
+    al, ar = band_a(y0)
+    yb = band_b(max(al, ar) + GAP)
+    cl, cr = band_c(yb + GAP)
+    yf = footer(max(cl, cr) + GAP)
+    BANDS.update(a=(round(al), round(ar)), b=round(yb), c=(round(cl), round(cr)), footer=round(yf))
+    return yf
 
 
 def fit():
-    """Shrink figures per column until the poster fits inside the bottom margin."""
-    sl = sr = 1.0
+    """Shrink only the screenshot until the poster fits inside the bottom margin."""
+    global SHOT_SCALE, PRINT
+    SHOT_SCALE = 1.0
     for _ in range(40):
-        yl, yr, yb = build(sl, sr)
+        yb = build()
         if yb <= H - M:
             break
-        if yl >= yr:
-            sl -= 0.02
-        else:
-            sr -= 0.02
-    print(f"fit: left scale {sl:.2f} (bottom {yl:.0f}), right scale {sr:.2f} (bottom {yr:.0f}), "
-          f"footer bottom {yb:.0f} mm / limit {H - M:.0f}")
+        SHOT_SCALE -= 0.02
+    PRINT = True; yb = build()
+    print(f"fit: screenshot scale {SHOT_SCALE:.2f}; bands {BANDS}; footer bottom {yb:.0f} mm / limit {H - M:.0f}")
     return yb
-
 
 
 # ---------------------------------------------------------------- matplotlib backend

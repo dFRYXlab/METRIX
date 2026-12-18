@@ -616,7 +616,218 @@ def fig8(rstats, succ):
     save(fig, "fig8_requirements.png")
 
 
+# ================================================================== A0 poster panels (placed 1:1)
+# Each panel is drawn at the PHYSICAL size it occupies on the A0 poster (poster/build_poster.py
+# places them at exactly this width), so the font sizes below are the printed sizes in pt.
+# No bbox_inches="tight": the saved canvas size equals the placed size.
+PP = OUT / "poster_panels"
+P_TICK, P_AX, P_PANEL, P_ANN = 27, 33, 40, 26
+MMI = 1 / 25.4
+COLW_MM = (841.0 - 2 * 24.0 - 18.0) / 2      # poster column width (387.5 mm)
+FULLW_MM = 841.0 - 2 * 24.0                    # poster full content width (793 mm)
+CROP = slice(224, 800)                         # central 576 rows of the 1024 x 1024 ROI (16:9 tiles, display only)
+ASP = 576 / 1024
+PANEL_AUDIT = {}
+
+
+def pfig(w_mm, h_mm):
+    return plt.figure(figsize=(w_mm * MMI, h_mm * MMI), facecolor="white")
+
+
+def pax(fig, x, y, w, h):
+    """Axes in mm, origin top-left of the panel canvas."""
+    W_, H_ = fig.get_size_inches() / MMI
+    return fig.add_axes([x / W_, 1 - (y + h) / H_, w / W_, h / H_])
+
+
+def ptext(fig, x, y, s, size=P_ANN, **kw):
+    W_, H_ = fig.get_size_inches() / MMI
+    return fig.text(x / W_, 1 - y / H_, s, fontsize=size, fontweight="bold", va=kw.pop("va", "top"), **kw)
+
+
+def psave(fig, name, pdf=False):
+    from matplotlib.text import Text
+    PP.mkdir(parents=True, exist_ok=True)
+    fig.canvas.draw()
+    sizes = sorted({round(t.get_fontsize(), 1) for t in fig.findobj(Text) if t.get_visible() and t.get_text().strip()})
+    w_mm, h_mm = (fig.get_size_inches() / MMI).round(1)
+    fig.savefig(PP / name, dpi=300, facecolor="white", edgecolor="white")
+    if pdf:  # vector copy only for charts (image panels make 25 MB PDFs)
+        fig.savefig((PP / name).with_suffix(".pdf"), facecolor="white", edgecolor="white")
+    plt.close(fig)
+    PANEL_AUDIT[name] = dict(width_mm=float(w_mm), height_mm=float(h_mm), font_sizes_pt=sizes,
+                             min_font_pt=min(sizes) if sizes else None)
+    print("poster panel", name, PANEL_AUDIT[name])
+
+
+def tile(fig, x, y, w, a, **kw):
+    ax = pax(fig, x, y, w, w * ASP)
+    ax.imshow(a, **kw); noax(ax)
+    for s in ax.spines.values():
+        s.set_visible(True); s.set_linewidth(1.5); s.set_color("black")
+    return ax
+
+
+def poster_segmentation():
+    sel = ["AsCast_Detail_Vilella", "Q980_0h_WC_Overview_Nital"]
+    W_ = COLW_MM; g = 4.0; tw = (W_ - 3 * g) / 4; th = tw * ASP
+    rowh = 14 + th + 13 + 7
+    H_ = 15 + len(sel) * rowh + 16
+    fig = pfig(W_, H_)
+    for j, h in enumerate(["BSE-low", "Mask overlay", "Reference", "FP / FN map"]):
+        ptext(fig, j * (tw + g) + tw / 2, 1.5, h, P_AX, ha="center")
+    for i, roi in enumerate(sel):
+        sp = REG[roi]["specimen"]; r = ADA[roi]
+        img = disp(raw(roi, "bse_low"))[CROP]; m = MASK[(roi, "bse_low")]; ref = LAB[roi]
+        y0 = 15 + i * rowh
+        e = fnum(r["error_pp"]); acc = r["accepted"] == "True"
+        verdict = ("ACCEPT, correct" if e <= TOL else "ACCEPT, wrong stop") if acc else "ABSTAIN"
+        ptext(fig, 0, y0, f"({'AB'[i]})", P_PANEL, va="top")
+        ptext(fig, 24, y0 + 1.5, f"{sp} {short(roi, sp).replace('_', ' ')}: |error| {e:.1f} pp \u2192 {verdict}",
+              P_ANN, color=(C_OK if (acc and e <= TOL) else C_WS))
+        yt = y0 + 15
+        tile(fig, 0, yt, tw, img, cmap="gray")
+        tile(fig, tw + g, yt, tw, overlay(img, m[CROP]))
+        tile(fig, 2 * (tw + g), yt, tw, ref[CROP], cmap="gray", interpolation="nearest")
+        tile(fig, 3 * (tw + g), yt, tw, errmap(m, ref)[CROP], cmap=ERR_CMAP, vmin=0, vmax=3, interpolation="nearest")
+        for j, t in enumerate([f"{REG[roi]['views']['bse_low']['dwell_s']*1e6:g} \u00b5s dwell", f"Mask {pct(m.mean())}",
+                               f"Ref. {pct(ref.mean())}", f"IoU {iou(m, ref):.2f}"]):
+            ptext(fig, j * (tw + g) + tw / 2, yt + th + 1.5, t, P_ANN, ha="center")
+    handles = [Patch(fc=TP_C, ec="k", label="TP"), Patch(fc=FP_C, ec="k", label="FP (mask only)"),
+               Patch(fc=FN_C, ec="k", label="FN (ref. only)"), Patch(fc="black", label="TN")]
+    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, 0.0), fontsize=P_ANN,
+               frameon=False, columnspacing=1.2, handlelength=1.2)
+    psave(fig, "p_segmentation.png")
+
+
+def poster_gross_failure():
+    roi = "AsCast_Detail_Nital"; r = ADA[roi]; p = by["METRIX_pair"][roi]
+    W_ = COLW_MM; g = 4.0; tw = (W_ - 3 * g) / 4; th = tw * ASP
+    H_ = 15 + th + 13 + 2 * 11 + 2
+    fig = pfig(W_, H_)
+    ptext(fig, 0, 0, "(C)", P_PANEL)
+    ptext(fig, 24, 1.5, f"Gross failure: AsCast Detail Nital (pair |error| {fnum(p['error_pp']):.1f} pp)",
+          P_ANN, color=C_WS)
+    img = disp(raw(roi, "bse_low"))[CROP]
+    tile(fig, 0, 15, tw, img, cmap="gray")
+    tile(fig, tw + g, 15, tw, overlay(img, MASK[(roi, "bse_low")][CROP]))
+    tile(fig, 2 * (tw + g), 15, tw, overlay(disp(raw(roi, "se_low"))[CROP], MASK[(roi, "se_low")][CROP], col=(0.0, 0.62, 0.45)))
+    tile(fig, 3 * (tw + g), 15, tw, LAB[roi][CROP], cmap="gray", interpolation="nearest")
+    for j, t in enumerate(["BSE-low", f"BSE {pct(fnum(r['low_pred']))}", f"SE {pct(fnum(r['se_raw']))}",
+                           f"Ref. {pct(fnum(r['reference_fraction']))}"]):
+        ptext(fig, j * (tw + g) + tw / 2, 15 + th + 1.5, t, P_ANN, ha="center")
+    ptext(fig, 0, 15 + th + 13,
+          f"{DLOW} = {fnum(r['mask_risk_low_se']):.2f} > T = 0.70 \u2192 REQUEST BSE-high;\n"
+          f"{DHIGH} = {fnum(r['mask_risk_high_se']):.2f} > T \u2192 ABSTAIN (correctly flagged)", P_ANN, linespacing=1.3)
+    psave(fig, "p_gross_failure.png")
+
+
+def poster_bse_compare():
+    roi = "Q980_9h_AC_Overview_Nital"; sp = REG[roi]["specimen"]
+    W_ = COLW_MM; g = 4.0; tw = (W_ - 3 * g) / 4; th = tw * ASP
+    H_ = 15 + th + 13 + 2 * 11 + 2
+    fig = pfig(W_, H_)
+    ptext(fig, 0, 0, "(D)", P_PANEL)
+    ptext(fig, 24, 1.5, f"Extra acquisition: {sp} {short(roi, sp).replace('_', ' ')}", P_ANN)
+    zr, zc = slice(300, 444), slice(300, 556)              # 256 x 144 px zoom (same aspect as the tiles)
+    n_changed = sum(1 for q in ROIS if (abs(fnum(ADA[q]["fused_low_se"]) - fnum(ADA[q]["reference_fraction"])) * 100 <= TOL)
+                    != (abs(fnum(ADA[q]["fused_high_se"]) - fnum(ADA[q]["reference_fraction"])) * 100 <= TOL))
+    for k, v in enumerate(["bse_low", "bse_high"]):
+        nm = "BSE-low" if v == "bse_low" else "BSE-high"
+        a = disp(raw(roi, v))
+        ax = tile(fig, k * (tw + g), 15, tw, a[CROP], cmap="gray")
+        ax.add_patch(plt.Rectangle((zc.start, zr.start - CROP.start), 256, 144, fill=False, ec="#E69F00", lw=3))
+        tile(fig, (2 + k) * (tw + g), 15, tw, overlay(a[zr, zc], MASK[(roi, v)][zr, zc]), interpolation="nearest")
+        ptext(fig, k * (tw + g) + tw / 2, 15 + th + 1.5,
+              f"{nm} {REG[roi]['views'][v]['dwell_s']*1e6:g} \u00b5s", P_ANN, ha="center")
+        ptext(fig, (2 + k) * (tw + g) + tw / 2, 15 + th + 1.5, f"Mask {pct(MASK[(roi, v)].mean())}", P_ANN, ha="center")
+    ptext(fig, 0, 15 + th + 13, f"Zoom + mask (right pair). Ref. {pct(LAB[roi].mean())}.\nOver all 12 ROIs, BSE-high "
+          f"changes the 5 pp outcome for {n_changed}/12.", P_ANN, linespacing=1.3)
+    psave(fig, "p_bse_compare.png")
+    return n_changed
+
+
+def poster_policies():
+    seeds = sorted({r["policy"] for r in rnd})
+    r_mae = [fnum(psum[s]["mae_pp"]) for s in seeds]
+    r_ws = [sum(1 for r in rnd if r["policy"] == s and r["wrong_stop"] == "True") for s in seeds]
+    r_cost = [fnum(psum[s]["total_cost_proxy_all_rois"]) for s in seeds]
+    dpol = {r["policy"]: r for r in load_csv(REPO / "results" / "supplementary" / "d_policy_comparison.csv")}
+    ia = dpol["pair_gate_immediate_abstain_no_upgrade"]
+    P = [("v1 (T = 0.70)", "frozen_METRIX_adaptive_v1", "#0072B2"),
+         ("Random (mean \u00b1 SD)", None, "#CC79A7"),
+         ("Immediate abstention", "IMMEDIATE", "#56B4E9"),
+         ("Low-dwell pair", "low_dwell_pair", "#BFBFBF"),
+         ("Calibrated SE", "calibrated_se", "#BFBFBF"),
+         ("Fixed BSE-low", "always_bse_low", "#BFBFBF"),
+         ("Fixed BSE-high", "always_bse_high", "#BFBFBF"),
+         ("Training mean", "training_mean", "#7F7F7F"),
+         (f"U1 {TAU} = 5 pp", "METRIX-U1_tau5", "#009E73"),
+         (f"U1 {TAU} = 20 pp", "METRIX-U1_tau20", "#7FD1B9"),
+         (f"U1 {TAU} = 25 pp", "METRIX-U1_tau25", "#7FD1B9")]
+    vals = []
+    for name, key, col in P:
+        if key == "IMMEDIATE":
+            vals.append((name, col, fnum(ia["all_region_mae_pp"]), 0, fnum(ia["coverage"]), 0,
+                         round(fnum(ia["wrong_stop_fraction_of_all"]) * 12), 0, fnum(ia["total_cost_proxy"]), 0))
+        elif key is None:
+            vals.append((name, col, np.mean(r_mae), np.std(r_mae), 1.0, 0, np.mean(r_ws), np.std(r_ws), np.mean(r_cost), np.std(r_cost)))
+        else:
+            c = u1cmp[key]; ws = c["wrong_stops_5pp"]
+            ws = fnum(ws) if ws != "" else fnum(c["wrong_stop_all_5pp"]) * 12
+            vals.append((name, col, fnum(c["all_region_macro_mae_pp"]), 0, fnum(c["coverage"]), 0, ws, 0, fnum(c["total_cost_proxy"]), 0))
+    W_ = FULLW_MM; lab_w = 112.0; gap = 34.0; pw = (W_ - lab_w - gap - 6) / 2; ph = len(vals) * 8.6
+    H_ = 2 * (15 + ph + 27) + 4
+    fig = pfig(W_, H_)
+    y = np.arange(len(vals))[::-1]
+    metr = [(2, 3, "All-region MAE (pp)", "{:.2f}", 22, [0, 5, 10, 15, 20]),
+            (4, 5, "Accepted coverage (fraction of 12 ROIs)", "{:.2f}", 1.32, [0, 0.25, 0.5, 0.75, 1.0]),
+            (6, 7, "Wrong stops (n of 12, error > 5 pp)", "{:.0f}", 17.5, [0, 4, 8, 12, 16]),
+            (8, 9, r"Cumulative cost proxy ($\times$10$^{6}$)", "{:.1f}", 185, [0, 50, 100, 150])]
+    for k, (i, j, t, fmt, xmax, xt) in enumerate(metr):
+        rr, cc = divmod(k, 2)
+        ax = pax(fig, lab_w + cc * (pw + gap), 15 + rr * (15 + ph + 27), pw, ph)
+        for yi, v in zip(y, vals):
+            val = v[i] / (1e6 if i == 8 else 1); sd = v[j] / (1e6 if i == 8 else 1)
+            ax.barh(yi, val, height=0.74, color=v[1], edgecolor="black", lw=1.5,
+                    xerr=sd if sd > 1e-9 else None, capsize=6, error_kw=dict(lw=2.2))
+            lbl = fmt.format(val) + (f" \u00b1 {fmt.format(sd)}" if sd > 0.005 else "")
+            if i == 6 and v[0].startswith("Random"):
+                lbl = f"{val:.1f} \u00b1 {sd:.1f}"
+            if i == 6 and v[0].startswith(f"U1 {TAU} = 5"):
+                lbl = "0 (0 accepted)"
+            ax.text(val + sd + xmax * 0.015, yi, lbl, va="center", fontsize=P_ANN, fontweight="bold")
+        if i == 2:
+            ax.axvline(vals[0][2], color="#0072B2", ls="--", lw=2.2)
+        ax.set_xlim(0, xmax); ax.set_ylim(-0.6, len(vals) - 0.4); ax.set_xticks(xt)
+        ax.set_xlabel(t, labelpad=4)
+        ax.set_yticks(y); ax.set_yticklabels([v[0] for v in vals] if cc == 0 else [])
+        style_axis(ax, tick_size=P_TICK, label_size=P_AX)
+        ax.text(0.0 if cc == 0 else -0.01, 1.015, f"({'ABCD'[k]})", transform=ax.transAxes,
+                ha="left" if cc == 0 else "right", va="bottom", fontsize=P_PANEL, fontweight="bold", clip_on=False)
+    psave(fig, "p_policies_2x2.png", pdf=True)
+    print("poster fig7 rows:", [(v[0], round(v[2], 2), round(v[4], 3), v[6], round(v[8] / 1e6, 2)) for v in vals])
+
+
+def poster_panels():
+    only = set(a for a in sys.argv[1:] if not a.startswith("--"))
+    go = lambda k: (not only) or (k in only)  # noqa: E731
+    if go("seg"): poster_segmentation()
+    if go("gross"): poster_gross_failure()
+    n = poster_bse_compare() if go("bse") else None
+    if go("pol"): poster_policies()
+    old = json.loads((PP / "panel_audit.json").read_text()) if (PP / "panel_audit.json").exists() else {}
+    PANEL_AUDIT.update({k: v for k, v in old.get("panels", {}).items() if k not in PANEL_AUDIT})
+    if n is None: n = old.get("bse_high_5pp_status_changes")
+    (PP / "panel_audit.json").write_text(json.dumps(dict(
+        note="Panels are drawn at their placed poster size; font sizes are printed sizes (pt) on the A0 poster.",
+        bse_high_5pp_status_changes=n, panels=PANEL_AUDIT), indent=2))
+
+
 if __name__ == "__main__":
+    if "--poster" in sys.argv:
+        poster_panels()
+        sys.exit(0)
     only = set(sys.argv[1:])
     run = lambda n: (not only) or (n in only)  # noqa: E731
     succ = [r for r in ROIS if ADA[r]["accepted"] == "True" and fnum(ADA[r]["error_pp"]) <= TOL]
