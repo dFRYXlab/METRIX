@@ -38,7 +38,15 @@ sys.path.insert(0, "G:/michack-figures/shared")
 from figure_style import apply_publication_style, style_axis  # noqa: E402
 
 apply_publication_style(base_size=20, panel_label_size=30, legend_size=18)
+matplotlib.rcParams.update({"mathtext.fontset": "custom", "mathtext.rm": "Times New Roman:bold",
+                            "mathtext.it": "Times New Roman:bold", "mathtext.bf": "Times New Roman:bold",
+                            "mathtext.sf": "Times New Roman:bold", "mathtext.default": "regular"})
 FS_PANEL, FS_AX, FS_TICK, FS_LEG, FS_ANN = 30, 26, 20, 18, 18
+DLOW, DHIGH, TAU = r"$D_{\mathrm{low}}$", r"$D_{\mathrm{high}}$", r"$\tau$"
+
+
+def pct(f, d=1):
+    return f"{100 * f:.{d}f} %"
 SPEC_COL = {"AsCast": "#0072B2", "Q980_0h_WC": "#D55E00", "Q980_9h_AC": "#009E73"}
 SPEC_MK = {"AsCast": "o", "Q980_0h_WC": "s", "Q980_9h_AC": "^"}
 C_OK, C_WS, C_AB = "#009E73", "#D55E00", "white"
@@ -182,6 +190,14 @@ def plab(ax, letter, x=-0.02, y=1.02, ha="right"):
             fontweight="bold", clip_on=False, zorder=20)
 
 
+def rowid(ax, letter, sp, roi, x=-0.04):
+    """Panel label + horizontal specimen/ROI identifier in a left text column."""
+    ax.text(x, 1.0, f"({letter})", transform=ax.transAxes, ha="right", va="top", fontsize=FS_PANEL,
+            fontweight="bold", clip_on=False, zorder=20)
+    ax.text(x, 0.80, sp + "\n" + short(roi, sp).replace("_", "\n"), transform=ax.transAxes, ha="right", va="top",
+            fontsize=FS_TICK, color=SPEC_COL[sp], linespacing=1.3, clip_on=False)
+
+
 def sty(ax):
     style_axis(ax, tick_size=FS_TICK, label_size=FS_AX)
 
@@ -205,14 +221,12 @@ def fig1():
             ax.set_xlabel(f"{dw:g} µs | cost {cost(roi, v)/1e6:.2f}×10⁶", fontsize=FS_ANN, labelpad=4)
             if i == 0:
                 ax.set_title(nm, fontsize=FS_AX, pad=8)
-            if j == 0:
-                ax.set_ylabel(f"{sp}\n{short(roi, sp)}", fontsize=FS_TICK, color=SPEC_COL[sp])
         ax = axs[i, 4]
         ax.imshow(LAB[roi], cmap="gray", interpolation="nearest"); noax(ax)
-        ax.set_xlabel(f"reference f = {LAB[roi].mean():.3f}", fontsize=FS_ANN, labelpad=4)
+        ax.set_xlabel(f"Reference {pct(LAB[roi].mean())}", fontsize=FS_ANN, labelpad=4)
         if i == 0:
             ax.set_title("Reference", fontsize=FS_AX, pad=8)
-        plab(axs[i, 0], "ABC"[i], x=-0.20)
+        rowid(axs[i, 0], "ABC"[i], sp, roi)
     save(fig, "fig1_modalities.png")
 
 
@@ -233,22 +247,22 @@ def fig2():
         axs[3].imshow(errmap(m, ref), cmap=ERR_CMAP, vmin=0, vmax=3, interpolation="nearest")
         for a in axs:
             noax(a)
-        xl = [f"{REG[roi]['views']['bse_low']['dwell_s']*1e6:g} µs", f"mask f = {pf:.3f}", f"reference f = {rf:.3f}",
-              f"|Δ| {abs(pf-rf)*100:.1f} pp | IoU {iou(m, ref):.2f}"]
+        xl = [f"{REG[roi]['views']['bse_low']['dwell_s']*1e6:g} µs dwell", f"Mask {pct(pf)}", f"Reference {pct(rf)}",
+              f"|Mask − ref.| {abs(pf-rf)*100:.1f} pp | IoU {iou(m, ref):.2f}"]
         for a, t in zip(axs[:4], xl):
             a.set_xlabel(t, fontsize=FS_ANN, labelpad=4)
         if i == 0:
             for a, h in zip(axs, heads):
                 a.set_title(h, fontsize=FS_AX, pad=8)
-        axs[0].set_ylabel(f"{sp}\n{short(roi, sp)}", fontsize=FS_TICK, color=SPEC_COL[sp])
-        plab(axs[0], "ABC"[i], x=-0.20)
+        rowid(axs[0], "ABC"[i], sp, roi)
         axs[4].text(0.04, 0.5,
-                    f"Mask (1 view)\n  {pf:.3f} ({abs(pf-rf)*100:.1f} pp)\nFused BSE+SE\n  {fnum(r['prediction_fraction']):.3f} "
-                    f"({fnum(r['error_pp']):.1f} pp)\nReference\n  {rf:.3f}\nv1: {'ACCEPT' if r['accepted']=='True' else 'ABSTAIN'}",
-                    transform=axs[4].transAxes, fontsize=FS_ANN, va="center", ha="left", linespacing=1.35)
-    handles = [Patch(fc=TP_C, ec="k", label="TP"), Patch(fc=FP_C, label="FP (mask only)"),
-               Patch(fc=FN_C, label="FN (reference only)"), Patch(fc="black", label="TN")]
-    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.45, 0.035), fontsize=FS_LEG)
+                    f"Mask (BSE-low): {pct(pf)}\n  |Error| {abs(pf-rf)*100:.1f} pp\nFused BSE+SE: {pct(fnum(r['prediction_fraction']))}\n"
+                    f"  |Error| {fnum(r['error_pp']):.1f} pp\nReference: {pct(rf)}\n"
+                    f"Decision: {'ACCEPT' if r['accepted']=='True' else 'ABSTAIN'}",
+                    transform=axs[4].transAxes, fontsize=FS_ANN, va="center", ha="left", linespacing=1.45)
+    handles = [Patch(fc=TP_C, ec="k", label="TP (both)"), Patch(fc=FP_C, label="FP, false positive (mask only)"),
+               Patch(fc=FN_C, label="FN, false negative (reference only)"), Patch(fc="black", label="TN")]
+    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.45, 0.06), fontsize=FS_LEG)
     save(fig, "fig2_segmentation.png")
 
 
@@ -265,25 +279,25 @@ def fig3():
         a0.imshow(img, cmap="gray"); a1.imshow(errmap(m, LAB[roi]), cmap=ERR_CMAP, vmin=0, vmax=3, interpolation="nearest")
         for a in (a0, a1, a2):
             noax(a)
-        a0.set_ylabel(f"{sp}\n{short(roi, sp)}", color=SPEC_COL[sp], fontsize=FS_TICK)
         a1.set_xlabel(f"IoU {iou(m, LAB[roi]):.2f}", fontsize=FS_ANN, labelpad=4)
         if i == 0:
             a0.set_title("BSE-low", fontsize=FS_AX, pad=8); a1.set_title("FP / FN map", fontsize=FS_AX, pad=8)
-        plab(a0, "ABCD"[i], x=-0.22)
+        rowid(a0, "ABCD"[i], sp, roi)
         cum = 0.0; hist = []
         for st in r["requested"].split(";"):
             cum += cost(roi, st); hist.append(f"{st.replace('_', '-').upper().replace('LOW', 'low')} ({cum/1e6:.2f}×10⁶)")
         a2.text(0.03, 0.5,
                 "Sequence: " + " → ".join(h.split(' ')[0] for h in hist) +
                 f"\nCumulative cost: {cum/1e6:.2f}×10⁶"
-                f"\nD_low = {fnum(r['mask_risk_low_se']):.2f} ≤ T = 0.70 → ACCEPT"
-                f"\nEstimate  {fnum(r['prediction_fraction']):.3f}"
-                f"\nReference {fnum(r['reference_fraction']):.3f}"
-                f"\n|Error|   {fnum(r['error_pp']):.1f} pp",
+                f"\nMask (BSE-low): {pct(fnum(r['low_pred']))}"
+                f"\nFused BSE+SE: {pct(fnum(r['prediction_fraction']))}"
+                f"\nReference: {pct(fnum(r['reference_fraction']))}"
+                f"\n|Error|: {fnum(r['error_pp']):.1f} pp"
+                f"\nDecision: {DLOW} = {fnum(r['mask_risk_low_se']):.2f} ≤ T = 0.70 → ACCEPT",
                 fontsize=FS_ANN, va="center", transform=a2.transAxes, linespacing=1.45)
-    handles = [Patch(fc=TP_C, ec="k", label="TP"), Patch(fc=FP_C, label="FP"), Patch(fc=FN_C, label="FN"),
-               Patch(fc="black", label="TN")]
-    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.36, 0.045), fontsize=FS_LEG)
+    handles = [Patch(fc=TP_C, ec="k", label="TP"), Patch(fc=FP_C, label="FP (mask only)"),
+               Patch(fc=FN_C, label="FN (reference only)"), Patch(fc="black", label="TN")]
+    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.40, 0.06), fontsize=FS_LEG)
     save(fig, "fig3_success.png")
     return succ
 
@@ -317,7 +331,7 @@ def fig4():
                    linewidths=2.0, zorder=3, **outcome_style(r))
     ax.axvline(0.70, color="k", ls="--", lw=2.5); ax.axhline(TOL, color="#7F7F7F", ls=":", lw=2.5)
     ax.text(0.712, 30, "T = 0.70", fontsize=FS_ANN)
-    ax.set_xlabel("Mask disagreement D_low"); ax.set_ylabel("|Error| low-dwell (pp)")
+    ax.set_xlabel(f"Mask disagreement {DLOW}"); ax.set_ylabel("|Error| low-dwell fused (pp)")
     ax.set_xlim(0.47, 0.96); ax.set_ylim(-1.5, 44)
     sty(ax); plab(ax, "A", x=-0.16)
     # (B)
@@ -357,23 +371,24 @@ def fig4():
     bot = gs[1].subgridspec(1, 5, width_ratios=[1, 1, 1, 1, 1.25], wspace=0.06)
     roi = "AsCast_Detail_Nital"; r = ADA[roi]; p = by["METRIX_pair"][roi]
     img = disp(raw(roi, "bse_low"))
-    panels = [(img, "gray", "BSE-low"),
-              (overlay(img, MASK[(roi, "bse_low")]), None, f"BSE mask {fnum(r['low_pred']):.3f}"),
+    panels = [(img, "gray", "BSE-low image"),
+              (overlay(img, MASK[(roi, "bse_low")]), None, f"BSE-low mask {pct(fnum(r['low_pred']))}"),
               (overlay(disp(raw(roi, "se_low")), MASK[(roi, "se_low")], col=(0.0, 0.62, 0.45)), None,
-               f"SE mask {fnum(r['se_raw']):.3f} (cal. {fnum(r['se_pred']):.3f})"),
-              (LAB[roi], "gray", f"Reference {fnum(r['reference_fraction']):.3f}")]
+               f"SE-low mask {pct(fnum(r['se_raw']))} (cal. {pct(fnum(r['se_pred']))})"),
+              (LAB[roi], "gray", f"Reference {pct(fnum(r['reference_fraction']))}")]
     for k, (a, cm, t) in enumerate(panels):
         ax = fig.add_subplot(bot[k])
         ax.imshow(a, cmap=cm, interpolation="nearest" if a.dtype == bool else "antialiased"); noax(ax)
         ax.set_xlabel(t, fontsize=FS_ANN, labelpad=4)
         if k == 0:
-            ax.set_ylabel("AsCast\nDetail_Nital", color=SPEC_COL["AsCast"], fontsize=FS_TICK)
-            plab(ax, "D", x=-0.22)
+            rowid(ax, "D", "AsCast", roi)
     ax = fig.add_subplot(bot[4]); noax(ax)
     ax.text(0.05, 0.5,
-            f"D_low = {fnum(r['mask_risk_low_se']):.2f} > T = 0.70\n"
-            f"v1: BSE-high (D_high = {fnum(r['mask_risk_high_se']):.2f})\n      → ABSTAIN\n"
-            f"Pair fusion: {fnum(p['prediction_fraction']):.3f}\n      → wrong stop, {fnum(p['error_pp']):.1f} pp",
+            f"{DLOW} = {fnum(r['mask_risk_low_se']):.2f} > T = 0.70\n"
+            f"v1: acquire BSE-high\n  ({DHIGH} = {fnum(r['mask_risk_high_se']):.2f}) → ABSTAIN\n"
+            f"Fused BSE+SE: {pct(fnum(p['prediction_fraction']))}\n"
+            f"Reference: {pct(fnum(r['reference_fraction']))}\n"
+            f"Always-accept pair:\n  wrong stop, |Error| {fnum(p['error_pp']):.1f} pp",
             fontsize=FS_ANN, va="center", transform=ax.transAxes, linespacing=1.5)
     save(fig, "fig4_failures.png")
 
@@ -388,7 +403,7 @@ def fig5():
     ax = fig.add_subplot(top[0])
     for yi, roi in zip(y, ROIS):
         r = ADA[roi]; req = "bse_high" in r["requested"]
-        fl, fh, rf = fnum(r["fused_low_se"]), fnum(r["fused_high_se"]), fnum(r["reference_fraction"])
+        fl, fh, rf = (100 * fnum(r[k]) for k in ("fused_low_se", "fused_high_se", "reference_fraction"))
         if not req:
             ax.axhspan(yi - 0.45, yi + 0.45, fc="#F0F0F0", hatch="//", ec="#C8C8C8", lw=0, zorder=0)
         ax.plot([fl, fh], [yi, yi], color="#4D4D4D", lw=3, zorder=1)
@@ -396,7 +411,7 @@ def fig5():
         ax.scatter(fh, yi, marker="s", s=220, c=("#0072B2" if req else "#7F7F7F"), edgecolors="k", linewidths=1.5, zorder=3)
         ax.scatter(rf, yi, marker="*", s=520, c="black", zorder=4)
     ax.set_yticks(y); ax.set_yticklabels(codes); ax.set_ylim(-0.6, len(ROIS) - 0.4)
-    ax.set_xlabel("Carbide area fraction"); ax.set_xlim(0.15, 0.66)
+    ax.set_xlabel("Carbide area fraction (%)"); ax.set_xlim(15, 66)
     sty(ax); plab(ax, "A", x=-0.12)
     ax = fig.add_subplot(top[1])
     for yi, roi in zip(y, ROIS):
@@ -434,11 +449,10 @@ def fig5():
         a = disp(raw(roi, v))
         ax = fig.add_subplot(bot[k]); ax.imshow(a, cmap="gray"); noax(ax)
         ax.add_patch(plt.Rectangle((sl[1].start, sl[0].start), 256, 256, fill=False, ec="#E69F00", lw=3))
-        ax.set_xlabel(f"{nm} | {REG[roi]['views'][v]['dwell_s']*1e6:g} µs | mask f = {MASK[(roi, v)].mean():.3f}",
+        ax.set_xlabel(f"{nm} | {REG[roi]['views'][v]['dwell_s']*1e6:g} µs | mask {pct(MASK[(roi, v)].mean())}",
                       fontsize=FS_ANN, labelpad=4)
         if k == 0:
-            ax.set_ylabel(f"{sp}\n{short(roi, sp)}", color=SPEC_COL[sp], fontsize=FS_TICK)
-            plab(ax, "D", x=-0.20)
+            rowid(ax, "D", sp, roi)
         ax2 = fig.add_subplot(bot[2 + k]); ax2.imshow(overlay(a[sl], MASK[(roi, v)][sl]), interpolation="nearest"); noax(ax2)
         ax2.set_xlabel(f"{nm} zoom 256×256 px + mask", fontsize=FS_ANN, labelpad=4)
         if k == 0:
@@ -459,9 +473,9 @@ def fig6():
         x0 = x
         for roi in [q for q in ROIS if REG[q]["specimen"] == sp]:
             t = U1T5[roi]
-            f = fnum(t["estimate"]); rf = fnum(t["reference_fraction"])
-            mlo, mhi = fnum(t["meas_interval_lo"]), fnum(t["meas_interval_hi"])
-            ulo, uhi = max(0.0, fnum(t["interval_lo"])), min(1.0, fnum(t["interval_hi"]))
+            f = 100 * fnum(t["estimate"]); rf = 100 * fnum(t["reference_fraction"])
+            mlo, mhi = 100 * fnum(t["meas_interval_lo"]), 100 * fnum(t["meas_interval_hi"])
+            ulo, uhi = max(0.0, 100 * fnum(t["interval_lo"])), min(100.0, 100 * fnum(t["interval_hi"]))
             ax.add_patch(plt.Rectangle((x - 0.34, ulo), 0.68, uhi - ulo, fc="#C6DBEF", ec="#0072B2", lw=1.5, zorder=1))
             ax.plot([x, x], [mlo, mhi], color="#0072B2", lw=9, solid_capstyle="butt", zorder=2)
             ax.plot([x - 0.3, x + 0.3], [f, f], color="black", lw=4, zorder=3)
@@ -472,9 +486,9 @@ def fig6():
             xs.append(x); lab.append(code(roi, sp)); x += 1
         groups.append((x0, x - 1, sp)); x += 0.6
     for a0, a1, sp in groups:
-        ax.text((a0 + a1) / 2, 0.86, sp, ha="center", va="top", fontsize=FS_ANN, color=SPEC_COL[sp])
+        ax.text((a0 + a1) / 2, 98, sp, ha="center", va="top", fontsize=FS_ANN, color=SPEC_COL[sp])
     ax.set_xticks(xs); ax.set_xticklabels(lab, rotation=90)
-    ax.set_ylim(0, 0.87); ax.set_xlim(-0.7, x - 0.9); ax.set_ylabel("Carbide area fraction")
+    ax.set_ylim(0, 100); ax.set_xlim(-0.7, x - 0.9); ax.set_ylabel("Carbide area fraction (%)")
     sty(ax); plab(ax, "A", x=-0.06)
     yy = np.arange(len(lab))
     for i, roi in enumerate([q for sp in SPECIMENS for q in ROIS if REG[q]["specimen"] == sp]):
@@ -482,11 +496,11 @@ def fig6():
         axw.barh(i, fnum(t["half_width_pp"]), height=0.75, color="#C6DBEF", ec="#0072B2", lw=1.5)
         axw.barh(i, fnum(t["u_meas_pp"]), height=0.4, color="#0072B2")
     axw.set_yticks(yy); axw.set_yticklabels(lab); axw.set_ylim(12.8, -0.6)
-    axw.axvline(5, color="k", ls="--", lw=2.5); axw.text(5.4, 12.25, "τ = 5 pp", fontsize=FS_ANN, va="center")
+    axw.axvline(5, color="k", ls="--", lw=2.5); axw.text(5.4, 12.25, f"{TAU} = 5 pp", fontsize=FS_ANN, va="center")
     axw.set_xlabel("Half-width (pp)"); axw.set_xlim(0, 30)
     sty(axw); plab(axw, "B", x=-0.18)
-    handles = [plt.Line2D([], [], color="black", lw=4, label="Estimate f"),
-               plt.Line2D([], [], color="#0072B2", lw=9, label="Image-only f ± u_meas"),
+    handles = [plt.Line2D([], [], color="black", lw=4, label="Fused estimate f"),
+               plt.Line2D([], [], color="#0072B2", lw=9, label=r"Image-only f ± $u_{\mathrm{meas}}$"),
                Patch(fc="#C6DBEF", ec="#0072B2", label="U1 envelope f ± half-width"),
                plt.Line2D([], [], marker="*", ls="", ms=24, mfc="#009E73", mec="k", label="Reference inside both"),
                plt.Line2D([], [], marker="*", ls="", ms=24, mfc="#E69F00", mec="k", label="Outside image-only"),
@@ -502,26 +516,32 @@ def fig7():
     r_mae = [fnum(psum[s]["mae_pp"]) for s in seeds]
     r_ws = [sum(1 for r in rnd if r["policy"] == s and r["wrong_stop"] == "True") for s in seeds]
     r_cost = [fnum(psum[s]["total_cost_proxy_all_rois"]) for s in seeds]
+    dpol = {r["policy"]: r for r in load_csv(REPO / "results" / "supplementary" / "d_policy_comparison.csv")}
+    ia = dpol["pair_gate_immediate_abstain_no_upgrade"]
     P = [("v1 adaptive (T=0.70)", "frozen_METRIX_adaptive_v1", "#0072B2"),
+         ("Immediate abstention (T=0.70)", "IMMEDIATE", "#56B4E9"),
          ("Low-dwell pair", "low_dwell_pair", "#BFBFBF"),
          ("Always BSE-low", "always_bse_low", "#BFBFBF"),
          ("Always BSE-high", "always_bse_high", "#BFBFBF"),
          ("Calibrated SE", "calibrated_se", "#BFBFBF"),
          ("Training mean", "training_mean", "#7F7F7F"),
          ("Random (20 seeds)", None, "#CC79A7"),
-         ("U1 τ=5 (pre-reg.)", "METRIX-U1_tau5", "#009E73"),
-         ("U1 τ=20", "METRIX-U1_tau20", "#7FD1B9"),
-         ("U1 τ=25", "METRIX-U1_tau25", "#7FD1B9")]
+         (f"U1 {TAU}=5 pp (pre-reg.)", "METRIX-U1_tau5", "#009E73"),
+         (f"U1 {TAU}=20 pp", "METRIX-U1_tau20", "#7FD1B9"),
+         (f"U1 {TAU}=25 pp", "METRIX-U1_tau25", "#7FD1B9")]
     vals = []
     for name, key, col in P:
-        if key is None:
+        if key == "IMMEDIATE":
+            vals.append((name, col, fnum(ia["all_region_mae_pp"]), 0, fnum(ia["coverage"]), 0,
+                         round(fnum(ia["wrong_stop_fraction_of_all"]) * 12), 0, fnum(ia["total_cost_proxy"]), 0))
+        elif key is None:
             vals.append((name, col, np.mean(r_mae), np.std(r_mae), 1.0, 0, np.mean(r_ws), np.std(r_ws), np.mean(r_cost), np.std(r_cost)))
         else:
             c = u1cmp[key]
             ws = c["wrong_stops_5pp"]
             ws = fnum(ws) if ws != "" else fnum(c["wrong_stop_all_5pp"]) * 12
             vals.append((name, col, fnum(c["all_region_macro_mae_pp"]), 0, fnum(c["coverage"]), 0, ws, 0, fnum(c["total_cost_proxy"]), 0))
-    fig, axs = plt.subplots(1, 4, figsize=(32, 12.5), sharey=True, gridspec_kw=dict(wspace=0.10))
+    fig, axs = plt.subplots(1, 4, figsize=(32, 13.5), sharey=True, gridspec_kw=dict(wspace=0.10))
     y = np.arange(len(vals))[::-1]
     metr = [(2, 3, "All-region MAE (pp)", "{:.2f}", 22), (4, 5, "Coverage", "{:.2f}", 1.35),
             (6, 7, "Wrong stops (n)", "{:.0f}", 19), (8, 9, "Cost proxy (×10⁶)", "{:.1f}", 190)]
@@ -538,9 +558,10 @@ def fig7():
         sty(ax); plab(ax, "ABCD"[k], x=-0.02 if k else -0.02)
     axs[0].set_yticks(y); axs[0].set_yticklabels([v[0] for v in vals])
     axs[0].axvline(vals[0][2], color="#0072B2", ls="--", lw=2)
-    iu = [k for k, v in enumerate(vals) if v[0].startswith("U1 τ=5")][0]
+    iu = [k for k, v in enumerate(vals) if v[0].startswith(f"U1 {TAU}=5")][0]
     axs[2].text(1.4, y[iu], "0 wrong stops at 0 coverage –\nnot superior", fontsize=FS_ANN, va="center", color="#00694D")
     save(fig, "fig7_policy_comparison.png")
+    print("fig7 rows:", [(v[0], round(v[2], 2), round(v[4], 3), v[6], round(v[8] / 1e6, 2)) for v in vals])
     return dict(random_mae=(np.mean(r_mae), np.std(r_mae)), random_ws=(np.mean(r_ws), np.std(r_ws)),
                 random_cost=(np.mean(r_cost), np.std(r_cost)))
 
@@ -555,7 +576,7 @@ def fig8(rstats, succ):
         acc = [fnum(r["error_pp"]) for r in rr if r["accepted"] == "True"]
         per_spec.append(f"{sp}: {len(acc)}/4 accepted, MAE {np.mean(acc):.1f} pp")
     rows_ = [
-        ("Area fraction in [0,1]", "12/12 estimates in [0,1] (0.215–0.457)", "2, 6", "PASS"),
+        ("Area fraction (%)", "12/12 estimates in 0–100 % (21.5–45.7 %)", "2, 6", "PASS"),
         ("Segmentation mask", "BSE Otsu mask per view (frozen fold models)", "2, 3, 4", "PASS"),
         ("Reliability score", "1 − D (not calibrated); U1 ranges non-probabilistic", "4, 6", "PARTIAL"),
         ("Accept / acquire / abstain", "11 ACCEPT; 1 ACQUIRE → ABSTAIN", "3, 4", "PASS"),
@@ -571,8 +592,8 @@ def fig8(rstats, succ):
          "7", "PASS (better)"),
         ("vs equal-budget random", f"MAE 11.32 vs {rstats['random_mae'][0]:.2f} ± {rstats['random_mae'][1]:.2f}\n"
          f"wrong stops 7 vs {rstats['random_ws'][0]:.1f} ± {rstats['random_ws'][1]:.1f}", "7", "NOT BETTER (MAE)\n1 fewer wrong stop"),
-        ("Recognize difficult cases,\nnot discard everything", "v1: abstains 1/12 but 7 wrong stops\nU1 τ=5: abstains 12/12",
-         "4, 7", "PARTIAL (v1)\nFAIL (U1 τ=5)"),
+        ("Recognize difficult cases,\nnot discard everything", f"v1: abstains 1/12 but 7 wrong stops\nU1 {TAU}=5 pp: abstains 12/12",
+         "4, 7", f"PARTIAL (v1)\nFAIL (U1 {TAU}=5 pp)"),
         ("Successful accepts (≤5 pp)", "\n".join([", ".join(succ[:2]), ", ".join(succ[2:])]), "3", "4 of 12"),
     ]
     fig, ax = plt.subplots(figsize=(26, 19)); noax(ax)
