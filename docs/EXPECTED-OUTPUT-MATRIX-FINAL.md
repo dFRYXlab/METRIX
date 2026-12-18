@@ -48,12 +48,13 @@ Notation:
 | R12 | "Begin with robust measurement and acceptance/rejection" | v1 gate on D | `rows.csv` | fig3, fig4 | — | The gate rejects the gross failure (`AsCast_Detail_Nital`, 40.5 pp). It accepts all 4 Q980_9h_AC ROIs, and all 4 are wrong (> 5 pp) | **PARTIAL**: robust to gross failures, blind to shared bias | Impl, Exec, Ver, UI, Pres | shared bias cannot be identified from the acquired views (U1, Proposition 1) | U1 reports this explicitly |
 | R13 | "extend to acquisition decisions through replay of recorded views" | `core.Replay`; Workbench replay state machine | `f_replay_trace.csv` | Workbench screenshots | Workbench tests; U1 `SequentialStore` tests | replay works; unacquired views return 403 | **PASS** | all six | — | — |
 | R14 | "controlled proof of concept using recorded data" | — | — | — | — | Claims kept retrospective throughout | **PASS** (scope respected) | — | — | — |
+| R15 | Official `docs/evaluation.md` §8–10: "Aggregate … macro-average across specimens. Keep per-specimen outcomes visible. Report accepted coverage and both wrong-stop denominators … Repeat the random comparator with several fixed seeds (e.g. 0–19) … Evaluate all methods at several declared budgets to show the tradeoff" | `run_outer.py` macro aggregation; both wrong-stop denominators; 20 seeds (0–19); budget sweep (`random_budget` k = 0–4 per fold × 20 seeds; adaptive T = 0.50–0.95) | `results/v1_outer/budget_sweep.csv` (110 rows), `policies_summary.csv`, `summary.json` per-specimen blocks. Random, all ROIs accepted, all-region MAE: k=0: 11.30 pp at 10.1×10⁶; k=1: 11.03 ± 0.31 pp at 41.5×10⁶; k=2: 10.74 ± 0.31 pp at 73.0×10⁶; k=3: 10.59 ± 0.20 pp at 104.4×10⁶; k=4: 10.46 pp at 135.9×10⁶. Adaptive threshold sweep (accepted MAE / coverage / cost): T=0.50: 2.07 pp / 0.25 / 135.9×10⁶ … T=0.70: 8.20 pp / 0.92 / 20.6×10⁶ | fig7 (single budget); `docs/SCIENTIFIC-CONTRIBUTION.md` §3; Workbench Benchmark tab | Read back from the CSVs on 2026-12-18 at 10:20 | Done at several budgets, with per-specimen results and both denominators. Coverages differ, so there is no single-scalar winner | **PASS** (protocol) | Impl, Exec, Ver, UI | adaptive and random are not compared at matched coverage except through the post-hoc 144-point grid | — |
 
 ## Summary
 
 | Status | Count | Rows |
 |---|---|---|
-| PASS | 8 | R3, R4 (notebooks 01–03, local), R5, R9, R10, R11, R13, R14 |
+| PASS | 9 | R3, R4 (notebooks 01–03, local), R5, R9, R10, R11, R13, R14, R15 |
 | PASS (comparison done) / FAIL (superiority over random) | 1 | R7 |
 | PARTIAL | 5 | R1, R2, R6, R8, R12 |
 | NOT TESTED | 0 | — |
